@@ -111,13 +111,22 @@ export type FetchedBackup = {
 export async function fetchBackupFromSupabase(
   includeEmbeddings: boolean
 ): Promise<FetchedBackup> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const key = serviceKey ?? anonKey;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  // Пустая строка из GitHub Actions (секрет не задан) не должна перекрывать anon-ключ.
+  const key = serviceKey || anonKey;
   if (!url || !key) {
+    const missing: string[] = [];
+    if (!url) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+    if (!key) {
+      missing.push(
+        "SUPABASE_SERVICE_ROLE_KEY или NEXT_PUBLIC_SUPABASE_ANON_KEY"
+      );
+    }
     throw new Error(
-      "Нужны NEXT_PUBLIC_SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY или NEXT_PUBLIC_SUPABASE_ANON_KEY"
+      `Нет переменных для бэкапа: ${missing.join("; ")}. ` +
+        "Локально они читаются из .env. В GitHub Actions задайте одноимённые repository secrets — файл .env в раннер не попадает."
     );
   }
 
