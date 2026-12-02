@@ -4,7 +4,15 @@ import type {
   ExpenseRuleMatchType,
   ExpenseRuleOrigin,
 } from "@/types/database";
-import type { SberParsedOperation } from "@/lib/features/expenses/sberXlsxImport";
+import type {
+  SberParsedOperation,
+  SberStatementMeta,
+} from "@/lib/features/expenses/sberXlsxImport";
+import {
+  encodeStatementNotes,
+  latestStatementBalances,
+  mergeStatementBalance,
+} from "@/lib/features/expenses/statementBalance";
 
 export async function insertManualExpenseTransaction(params: {
   userId: string;
@@ -106,6 +114,9 @@ export async function upsertSberBankOperations(params: {
   fileLabel: string;
   /** external_id операции → uuid категории в приложении; пусто/null — без категории */
   categoryByExternalId?: Record<string, string>;
+  /** Шапка выписки: остаток пишется в журнал, даже если все строки — дубли. */
+  statement?: SberStatementMeta | null;
+  accountName?: string;
 }): Promise<
   | { ok: true; inserted: number; skipped: number }
   | { error: string }
@@ -167,6 +178,27 @@ export async function upsertSberBankOperations(params: {
   const periodFrom = dates[0] ?? null;
   const periodTo = dates[dates.length - 1] ?? null;
 
+  let notes = "__ui:xlsx__";
+  if (params.statement && params.accountName) {
+    const { data: prevRows } = await supabase
+      .from("expense_imports")
+      .select("notes, created_at")
+      .eq("user_id", userId)
+      .like("notes", '%"kind":"statement_balance"%')
+      .order("created_at", { ascending: false })
+      .limit(50);
+    const previous =
+      latestStatementBalances(prevRows ?? []).find((row) => row.accountId === accountId) ??
+      null;
+    const next = mergeStatementBalance({
+      previous,
+      accountId,
+      accountName: params.accountName,
+      meta: params.statement,
+    });
+    if (next) notes = encodeStatementNotes(next);
+  }
+
   const { error: jrnErr } = await supabase.from("expense_imports").insert({
     user_id: userId,
     source: "bank_sber",
@@ -176,7 +208,7 @@ export async function upsertSberBankOperations(params: {
     rows_total: operations.length,
     rows_inserted: inserted,
     rows_skipped: skipped,
-    notes: "__ui:xlsx__",
+    notes,
   });
   if (jrnErr) console.warn("expense_imports:", jrnErr.message);
 

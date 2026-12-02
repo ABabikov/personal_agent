@@ -20,9 +20,25 @@ export type SberParsedOperation = {
   rawRow: Record<string, string>;
 };
 
+/** Шапка выписки: остаток на дату, тип счёта. Операции сами баланс не заменяют. */
+export type SberStatementMeta = {
+  accountNumber: string | null;
+  /** Как в шапке: «Счёт кредитной карты», «Текущий счёт», «Альфа-Счёт…». */
+  accountType: string | null;
+  /** Конец периода выписки, YYYY-MM-DD. */
+  asOf: string | null;
+  /**
+   * «Текущий баланс».
+   * Дебет — деньги на счёте. Кредитка — доступный остаток лимита, не долг.
+   */
+  balance: number | null;
+  unconfirmed: number | null;
+};
+
 export type SberParseResult = {
   operations: SberParsedOperation[];
   issues: SberParseIssue[];
+  statement: SberStatementMeta | null;
 };
 
 function normalizeHeader(h: unknown): string {
@@ -288,12 +304,73 @@ function inferKind(params: {
   return "income";
 }
 
+function cellText(value: unknown): string {
+  if (value == null) return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const d = String(value.getDate()).padStart(2, "0");
+    const m = String(value.getMonth() + 1).padStart(2, "0");
+    return `${d}.${m}.${value.getFullYear()}`;
+  }
+  return String(value).replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function findLabeledValue(matrix: unknown[][], label: string): string | null {
+  const needle = label.toLowerCase();
+  for (let r = 0; r < Math.min(matrix.length, 25); r++) {
+    const row = matrix[r] ?? [];
+    for (let c = 0; c < row.length; c++) {
+      const text = cellText(row[c]).toLowerCase();
+      if (!text.includes(needle)) continue;
+      for (let k = c + 1; k < row.length; k++) {
+        const next = cellText(row[k]);
+        if (next) return next;
+      }
+    }
+  }
+  return null;
+}
+
+function parseMoneyCell(raw: string | null): number | null {
+  if (!raw) return null;
+  const n = Number(
+    raw
+      .replace(/rur|rub|₽/gi, "")
+      .replace(/\s/g, "")
+      .replace(",", ".")
+  );
+  return Number.isFinite(n) ? n : null;
+}
+
+function parsePeriodEnd(matrix: unknown[][]): string | null {
+  for (let r = 0; r < Math.min(matrix.length, 25); r++) {
+    for (const cell of matrix[r] ?? []) {
+      const m = cellText(cell).match(/по\s+(\d{2})\.(\d{2})\.(\d{4})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    }
+  }
+  return null;
+}
+
+export function extractStatementMeta(matrix: unknown[][]): SberStatementMeta {
+  return {
+    accountNumber: findLabeledValue(matrix, "номер счета"),
+    accountType: findLabeledValue(matrix, "тип счета"),
+    asOf: parsePeriodEnd(matrix),
+    balance: parseMoneyCell(findLabeledValue(matrix, "текущий баланс")),
+    unconfirmed: parseMoneyCell(findLabeledValue(matrix, "неподтвержденные операции")),
+  };
+}
+
 export async function parseSberXlsxArrayBuffer(buf: ArrayBuffer): Promise<SberParseResult> {
   const XLSX = await import("xlsx");
   const wb = XLSX.read(buf, { type: "array", cellDates: true });
   const sheetName = wb.SheetNames[0];
   if (!sheetName) {
-    return { operations: [], issues: [{ rowIndex: 0, message: "В файле нет листов" }] };
+    return {
+      operations: [],
+      issues: [{ rowIndex: 0, message: "В файле нет листов" }],
+      statement: null,
+    };
   }
   const sheet = wb.Sheets[sheetName];
   const matrix = XLSX.utils.sheet_to_json(sheet, {
@@ -301,6 +378,7 @@ export async function parseSberXlsxArrayBuffer(buf: ArrayBuffer): Promise<SberPa
     defval: "",
     raw: true,
   }) as unknown[][];
+  const statement = extractStatementMeta(matrix);
 
   let headerRowIdx = -1;
   let colDate: number | null = null;
@@ -365,6 +443,7 @@ export async function parseSberXlsxArrayBuffer(buf: ArrayBuffer): Promise<SberPa
             "Не удалось найти шапку таблицы (нужны колонки «Дата операции» и сумма в валюте счёта). Откройте экспорт ленты операций Сбербанка (.xlsx).",
         },
       ],
+      statement,
     };
   }
 
@@ -456,7 +535,7 @@ export async function parseSberXlsxArrayBuffer(buf: ArrayBuffer): Promise<SberPa
     });
   }
 
-  return { operations, issues };
+  return { operations, issues, statement };
 }
 
 export function countByBankCategory(ops: SberParsedOperation[]): Map<string, number> {

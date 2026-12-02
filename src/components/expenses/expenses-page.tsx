@@ -12,6 +12,7 @@ import { useRegisterPageChatContext } from "@/contexts/page-chat-context";
 import {
   fetchExpensesPeriod,
   fetchExpensesRange,
+  fetchStatementBalances,
   totals,
   expensesByParentCategory,
   topMerchants,
@@ -26,10 +27,11 @@ import {
 } from "@/lib/features/expenses/cashflowHorizon";
 import { ExpenseCashflowHorizon } from "@/components/expenses/expense-cashflow-horizon";
 import { ExpensePositionStrip } from "@/components/expenses/expense-position-strip";
+import { buildPositionSnapshot } from "@/lib/features/expenses/positionSnapshot";
 import {
-  buildPositionSnapshot,
-  getOperatingCashRub,
-} from "@/lib/features/expenses/positionSnapshot";
+  operatingCashRub,
+  type StatementBalance,
+} from "@/lib/features/expenses/statementBalance";
 import {
   insertManualExpenseTransaction,
   ensureDefaultExpenseAccount,
@@ -107,7 +109,11 @@ export function ExpensesPage() {
 
   const [overviewYear, setOverviewYear] = useState<ReturnType<typeof totals> | null>(null);
   const [horizonBuckets, setHorizonBuckets] = useState<CashflowMonthBucket[]>([]);
-  const positionSnapshot = useMemo(() => buildPositionSnapshot(), []);
+  const [statementBalances, setStatementBalances] = useState<StatementBalance[]>([]);
+  const positionSnapshot = useMemo(
+    () => buildPositionSnapshot(statementBalances),
+    [statementBalances]
+  );
 
   const [newCatName, setNewCatName] = useState("");
   const [newCatKind, setNewCatKind] = useState<ExpenseKind>("expense");
@@ -131,10 +137,11 @@ export function ExpensesPage() {
     const horizonStart = `${horizonFrom.getFullYear()}-${pad(horizonFrom.getMonth() + 1)}-01T00:00:00`;
     const horizonEnd = `${horizonTo.getFullYear()}-${pad(horizonTo.getMonth() + 1)}-${pad(horizonTo.getDate())}T23:59:59`;
 
-    const [mainRes, oyRes, hzRes] = await Promise.all([
+    const [mainRes, oyRes, hzRes, balRes] = await Promise.all([
       fetchExpensesPeriod(user.userId, "month", { year, monthIdx0 }),
       fetchExpensesPeriod(user.userId, "year", { year }),
       fetchExpensesRange(user.userId, horizonStart, horizonEnd),
+      fetchStatementBalances(user.userId),
     ]);
 
     if ("error" in mainRes) {
@@ -158,16 +165,22 @@ export function ExpensesPage() {
     setData(res.data);
     if (!("error" in oyRes)) setOverviewYear(totals(oyRes.data.transactions));
     else setOverviewYear(null);
+    const balances = "error" in balRes ? [] : balRes.data;
+    setStatementBalances(balances);
     if (!("error" in hzRes)) {
-      const creditIds = hzRes.data.accounts
+      const creditIds = new Set(
+        balances.filter((row) => row.creditLimit != null && row.accountId).map((row) => row.accountId as string)
+      );
+      const namedCredit = hzRes.data.accounts
         .filter((a) => /карт/i.test(a.name))
         .map((a) => a.id);
+      for (const id of namedCredit) creditIds.add(id);
       setHorizonBuckets(
         buildCashflowHorizon(hzRes.data.transactions, {
           now,
           monthsForward: 8,
           creditAccountIds: creditIds,
-          anchorBalance: getOperatingCashRub(),
+          anchorBalance: operatingCashRub(balances),
         })
       );
     } else {

@@ -1,8 +1,9 @@
 /**
- * Упрощённый снимок позиции: активы / пассивы / чистыми.
- * Цифры — ориентир из env (пока нет балансов на счетах в БД).
- * Не путать с кривой cashflow: там только операционный ₽ «на жизнь».
+ * Снимок позиции из последних остатков выписок.
+ * Суммы не зашиты: их пишет импорт, см. statementBalance.ts.
  */
+
+import type { StatementBalance } from "@/lib/features/expenses/statementBalance";
 
 export type PositionLine = {
   id: string;
@@ -21,82 +22,62 @@ export type PositionSnapshot = {
   liabilitiesTotalRub: number;
   /** Активы − пассивы */
   netRub: number;
-  /** Курс USD→RUB, которым считали резерв */
+  /** Курс USD→RUB, которым считали резерв. 0, если резерва нет. */
   usdRate: number;
 };
 
-function envNumber(key: string, fallback: number): number {
-  const raw = process.env[key];
-  if (raw == null || raw.trim() === "") return fallback;
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : fallback;
+function shortDate(iso: string): string {
+  const [, m, d] = iso.split("-");
+  if (!m || !d) return iso;
+  return `${d}.${m}`;
 }
 
-/** Операционный ₽-кэш (якорь cashflow). */
-export function getOperatingCashRub(): number {
-  return envNumber("NEXT_PUBLIC_EXPENSE_OPERATING_CASH", 125_000);
+function rubAmount(row: StatementBalance): number | null {
+  if (row.currency.toUpperCase() === "RUB") return row.balance;
+  if (row.fxRub == null) return null;
+  return row.balance * row.fxRub;
 }
 
-/** Резерв USD (не операционный). */
-export function getUsdReserve(): number {
-  return envNumber("NEXT_PUBLIC_EXPENSE_USD_RESERVE", 4_000);
+function assetRank(row: StatementBalance): number {
+  if (row.inCashflow) return 0;
+  if (row.currency.toUpperCase() === "RUB") return 1;
+  return 2;
 }
 
-/** Курс для перевода резерва в ₽ на снимке. */
-export function getUsdRateRub(): number {
-  return envNumber("NEXT_PUBLIC_EXPENSE_USD_RATE", 95);
-}
-
-/**
- * ОД кредитки, ₽.
- * Якорь на 01.11.2026: лимит 1 150 000 − доступно по выписке 936 281.32.
- * Неподтверждённые 14 482 в эту цифру не входят.
- */
-export function getCardDebtRub(): number {
-  return envNumber("NEXT_PUBLIC_EXPENSE_CARD_DEBT", 213_719);
-}
-
-export function buildPositionSnapshot(
-  overrides: Partial<{
-    operatingCashRub: number;
-    usdReserve: number;
-    usdRate: number;
-    cardDebtRub: number;
-  }> = {}
-): PositionSnapshot {
-  const operatingCashRub = overrides.operatingCashRub ?? getOperatingCashRub();
-  const usdReserve = overrides.usdReserve ?? getUsdReserve();
-  const usdRate = overrides.usdRate ?? getUsdRateRub();
-  const cardDebtRub = overrides.cardDebtRub ?? getCardDebtRub();
-  const usdRub = Math.round(usdReserve * usdRate);
-
-  const assets: PositionLine[] = [
-    {
-      id: "operating",
-      label: "Операционный кэш",
-      amountRub: operatingCashRub,
-      detail: "на жизнь",
-      side: "asset",
-    },
-  ];
-  if (usdReserve > 0) {
-    assets.push({
-      id: "usd-reserve",
-      label: "Резерв USD",
-      amountRub: usdRub,
-      detail: `${usdReserve.toLocaleString("ru")} $ × ${usdRate}`,
-      side: "asset",
-    });
-  }
-
+export function buildPositionSnapshot(rows: StatementBalance[]): PositionSnapshot {
+  const assets: PositionLine[] = [];
   const liabilities: PositionLine[] = [];
-  if (cardDebtRub > 0) {
-    liabilities.push({
-      id: "card-debt",
-      label: "Долг кредитки",
-      amountRub: cardDebtRub,
-      detail: "ОД на 01.11",
-      side: "liability",
+  let usdRate = 0;
+
+  const ordered = [...rows].sort((a, b) => assetRank(a) - assetRank(b));
+  for (const row of ordered) {
+    const id = row.accountId ?? row.name;
+    const when = row.asOf ? shortDate(row.asOf) : null;
+
+    if (row.creditLimit != null) {
+      liabilities.push({
+        id,
+        label: /карт/i.test(row.name) ? "Долг кредитки" : row.name,
+        amountRub: Math.max(0, row.creditLimit - row.balance),
+        detail: when ? `ОД на ${when}` : "ОД",
+        side: "liability",
+      });
+      continue;
+    }
+
+    const amount = rubAmount(row);
+    if (amount == null) continue;
+    const fx =
+      row.currency.toUpperCase() !== "RUB" && row.fxRub != null
+        ? `${row.balance.toLocaleString("ru")} ${row.currency} × ${row.fxRub}`
+        : null;
+    if (row.fxRub != null) usdRate = row.fxRub;
+    assets.push({
+      id,
+      label: row.name,
+      amountRub: amount,
+      detail: fx ?? (when ? `на ${when}` : undefined),
+      side: "asset",
     });
   }
 

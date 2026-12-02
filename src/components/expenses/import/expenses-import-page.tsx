@@ -43,6 +43,7 @@ import { groupOperations, type ImportGroup } from "@/lib/features/expenses/impor
 import {
   parseSberXlsxArrayBuffer,
   type SberParsedOperation,
+  type SberStatementMeta,
 } from "@/lib/features/expenses/sberXlsxImport";
 import type { ExpenseKind } from "@/types/database";
 
@@ -91,6 +92,7 @@ export function ExpensesImportPage() {
   const [parsing, setParsing] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [operations, setOperations] = useState<SberParsedOperation[]>([]);
+  const [statement, setStatement] = useState<SberStatementMeta | null>(null);
   const [issues, setIssues] = useState<{ rowIndex: number; message: string }[]>([]);
 
   const [accountId, setAccountId] = useState("");
@@ -210,12 +212,14 @@ export function ExpensesImportPage() {
       const res = await parseSberXlsxArrayBuffer(buf);
       setIssues(res.issues);
       setOperations(res.operations);
+      setStatement(res.statement);
       if (res.operations.length === 0) {
         setError(res.issues[0]?.message ?? "В файле не найдено ни одной операции.");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setOperations([]);
+      setStatement(null);
     } finally {
       setParsing(false);
     }
@@ -444,6 +448,8 @@ export function ExpensesImportPage() {
         operations: ops,
         fileLabel: fileName || "import.xlsx",
         categoryByExternalId,
+        statement,
+        accountName: accounts.find((a) => a.id === accountId)?.name ?? "Счёт",
       });
       if ("error" in res) {
         setError(res.error);
@@ -458,6 +464,7 @@ export function ExpensesImportPage() {
 
       setResult({ inserted: res.inserted, skipped: res.skipped, rulesSaved });
       setOperations([]);
+      setStatement(null);
       setIssues([]);
       setFileName("");
       if (fileRef.current) fileRef.current.value = "";
@@ -471,6 +478,8 @@ export function ExpensesImportPage() {
     includedGroups,
     resolvedCategoryFor,
     fileName,
+    statement,
+    accounts,
     buildLearnedRules,
     loadReference,
   ]);

@@ -5,6 +5,11 @@
  */
 import { supabase } from "@/lib/db/supabase";
 import type { SuggestHistoryTx } from "@/lib/features/expenses/categorySuggest";
+import {
+  STATEMENT_BALANCE_KIND,
+  latestStatementBalances,
+  type StatementBalance,
+} from "@/lib/features/expenses/statementBalance";
 import type { ExpenseKind, ExpenseRuleMatchType, ExpenseRuleOrigin } from "@/types/database";
 
 export type ExpensePeriodScope = "month" | "year" | "all";
@@ -167,6 +172,21 @@ export async function fetchExpensesRange(
       transactions: allTx,
     },
   };
+}
+
+/** Последние остатки счетов из журнала импортов. Пусто, пока выписку не грузили. */
+export async function fetchStatementBalances(
+  userId: string
+): Promise<{ data: StatementBalance[] } | { error: string }> {
+  const { data, error } = await supabase
+    .from("expense_imports")
+    .select("notes, created_at")
+    .eq("user_id", userId)
+    .like("notes", `%"kind":"${STATEMENT_BALANCE_KIND}"%`)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) return { error: error.message };
+  return { data: latestStatementBalances(data ?? []) };
 }
 
 /** Счета и категории без транзакций (лёгкий запрос для справочников). */

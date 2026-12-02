@@ -123,7 +123,7 @@ export function buildCashflowHorizon(
   const anchor =
     options.anchorBalance != null && Number.isFinite(options.anchorBalance)
       ? options.anchorBalance
-      : 125_000;
+      : 0;
 
   const current = new Date(now.getFullYear(), now.getMonth(), 1);
   const first = addMonths(current, -monthsBack);

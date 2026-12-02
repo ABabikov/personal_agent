@@ -1,5 +1,5 @@
 /**
- * Импорт двух выписок Сбера (текущий счёт + кредитная карта).
+ * Импорт выписок Сбера (кредитка, текущий счёт, Альфа-Счёт).
  *
  *   npx tsx scripts/import-sber-statements.ts --dry-run
  *   npx tsx scripts/import-sber-statements.ts
@@ -12,7 +12,13 @@ import type { Database, ExpenseKind } from "../src/types/database";
 import {
   parseSberXlsxArrayBuffer,
   type SberParsedOperation,
+  type SberStatementMeta,
 } from "../src/lib/features/expenses/sberXlsxImport";
+import {
+  encodeStatementNotes,
+  latestStatementBalances,
+  mergeStatementBalance,
+} from "../src/lib/features/expenses/statementBalance";
 import { groupOperations } from "../src/lib/features/expenses/importGrouping";
 import {
   buildSuggestionIndex,
@@ -26,14 +32,19 @@ const root = join(__dirname, "..");
 
 const FILES: { path: string; accountName: string; accountHint: string }[] = [
   {
-    path: "C:/Users/Finam/Downloads/01 октября 2026 - 01 ноября 2026.xlsx",
+    path: "C:/Users/Finam/Downloads/02 ноября 2026 - 02 декабря 2026 (2).xlsx",
+    accountName: "Альфа-Счёт",
+    accountHint: "Альфа-Счёт …54957",
+  },
+  {
+    path: "C:/Users/Finam/Downloads/02 ноября 2026 - 02 декабря 2026 (1) (2).xlsx",
     accountName: "Карта",
     accountHint: "Кредитная карта …27112",
   },
   {
-    path: "C:/Users/Finam/Downloads/01 октября 2026 - 01 ноября 2026 (2).xlsx",
-    accountName: "Альфа-Счёт",
-    accountHint: "Альфа-Счёт …54957",
+    path: "C:/Users/Finam/Downloads/02 ноября 2026 - 02 декабря 2026 (1).xlsx",
+    accountName: "Банк",
+    accountHint: "Текущий счёт …73194",
   },
 ];
 
@@ -175,10 +186,19 @@ async function upsertOps(
     operations: SberParsedOperation[];
     fileLabel: string;
     categoryByExternalId: Record<string, string>;
+    statement: SberStatementMeta | null;
+    accountName: string;
   }
 ): Promise<{ inserted: number; skipped: number }> {
-  const { userId, accountId, operations, fileLabel, categoryByExternalId } =
-    params;
+  const {
+    userId,
+    accountId,
+    operations,
+    fileLabel,
+    categoryByExternalId,
+    statement,
+    accountName,
+  } = params;
   let inserted = 0;
   let skipped = 0;
   const chunk = 60;
@@ -231,6 +251,26 @@ async function upsertOps(
   }
 
   const dates = operations.map((o) => o.occurredAt.slice(0, 10)).sort();
+  let notes = "__cli:sber-xlsx__";
+  if (statement) {
+    const { data: prevRows } = await sb
+      .from("expense_imports")
+      .select("notes, created_at")
+      .eq("user_id", userId)
+      .like("notes", '%"kind":"statement_balance"%')
+      .order("created_at", { ascending: false })
+      .limit(50);
+    const previous =
+      latestStatementBalances(prevRows ?? []).find((row) => row.accountId === accountId) ??
+      null;
+    const next = mergeStatementBalance({
+      previous,
+      accountId,
+      accountName,
+      meta: statement,
+    });
+    if (next) notes = encodeStatementNotes(next);
+  }
   await sb.from("expense_imports").insert({
     user_id: userId,
     source: "bank_sber",
@@ -240,7 +280,7 @@ async function upsertOps(
     rows_total: operations.length,
     rows_inserted: inserted,
     rows_skipped: skipped,
-    notes: "__cli:sber-xlsx__",
+    notes,
   });
 
   return { inserted, skipped };
@@ -359,6 +399,11 @@ async function main() {
     console.log(
       `ops=${parsed.operations.length} issues=${parsed.issues.length} groups=${groups.length}`
     );
+    if (parsed.statement?.balance != null) {
+      console.log(
+        `  баланс ${fmtRub(parsed.statement.balance)} ₽ на ${parsed.statement.asOf ?? "?"} · ${parsed.statement.accountType ?? ""}`
+      );
+    }
 
     const byKind = new Map<string, { n: number; sum: number }>();
     for (const op of parsed.operations) {
@@ -445,6 +490,8 @@ async function main() {
       operations: parsed.operations,
       fileLabel: basename(file.path),
       categoryByExternalId,
+      statement: parsed.statement,
+      accountName: file.accountName,
     });
     console.log(`записано: inserted=${res.inserted} skipped=${res.skipped}`);
     totalInserted += res.inserted;

@@ -71,7 +71,7 @@ function SideColumn({
 
 /**
  * Упрощённый бухучёт: активы / пассивы / чистыми.
- * Снимок «сейчас» из env-ориентиров — отдельно от кривой cashflow.
+ * Снимок «сейчас» из последних остатков выписок — отдельно от кривой cashflow.
  */
 export function ExpensePositionStrip({ snapshot }: Props) {
   const netPositive = snapshot.netRub >= 0;
@@ -83,7 +83,7 @@ export function ExpensePositionStrip({ snapshot }: Props) {
           Позиция сейчас · упрощённый учёт
         </p>
         <p className="text-[10px] text-muted-foreground">
-          резерв USD — актив, не в кривой «на жизнь»
+          кривая — счета «на жизнь»; остальные активы в неё не входят
         </p>
       </div>
 
@@ -115,7 +115,7 @@ export function ExpensePositionStrip({ snapshot }: Props) {
             {formatRub(snapshot.netRub)}
           </p>
           <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
-            кэш + USD − долг карты
+            счета − долг
           </p>
         </div>
       </div>
