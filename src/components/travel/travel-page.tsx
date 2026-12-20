@@ -16,6 +16,7 @@ import {
 } from "@/lib/db/travel";
 import { getWorkoutUserId } from "@/lib/db/workoutUserId";
 import { AviasalesMap } from "@/components/travel/aviasales-map";
+import { FareWatchPanel } from "@/components/travel/fare-watch";
 import { TripSchedule } from "@/components/travel/trip-schedule";
 
 type SearchKind = "flight" | "hotel" | "tour";
@@ -194,6 +195,8 @@ export function TravelPage() {
         <h1 className="text-lg font-semibold">Поездки</h1>
       </header>
       {error && <p className="text-sm text-red-400">{error}</p>}
+
+      {userId && <FareWatchPanel userId={userId} />}
 
       <Card>
         <CardHeader>

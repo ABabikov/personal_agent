@@ -1,0 +1,68 @@
+# Суточный снимок цен Aviasales по направлениям слежения.
+# Модель не вызывает. Секреты — в GitHub Actions, значения не печатаются.
+
+name: Fare watch snapshot
+
+on:
+  schedule:
+    # 04:20 UTC ежедневно (~11:20 Новосибирск)
+    - cron: "20 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check snapshot secrets
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WORKOUT_USER_ID: ${{ secrets.WORKOUT_USER_ID }}
+          NEXT_PUBLIC_WORKOUT_USER_ID: ${{ secrets.NEXT_PUBLIC_WORKOUT_USER_ID }}
+          AVIASALES_API_KEY: ${{ secrets.AVIASALES_API_KEY }}
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+        run: |
+          missing=0
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ]; then
+            echo "secret missing: NEXT_PUBLIC_SUPABASE_URL"
+            missing=1
+          fi
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "secret missing: SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY"
+            missing=1
+          fi
+          if [ -z "$WORKOUT_USER_ID" ] && [ -z "$NEXT_PUBLIC_WORKOUT_USER_ID" ]; then
+            echo "secret missing: WORKOUT_USER_ID or NEXT_PUBLIC_WORKOUT_USER_ID"
+            missing=1
+          fi
+          if [ -z "$AVIASALES_API_KEY" ] && [ -z "$TRAVELPAYOUTS_TOKEN" ]; then
+            echo "secret missing: AVIASALES_API_KEY or TRAVELPAYOUTS_TOKEN"
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            echo "Добавьте их в Settings → Secrets and variables → Actions. Значения не печатаются."
+            exit 1
+          fi
+
+      - name: Snapshot fare watches
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WORKOUT_USER_ID: ${{ secrets.WORKOUT_USER_ID }}
+          NEXT_PUBLIC_WORKOUT_USER_ID: ${{ secrets.NEXT_PUBLIC_WORKOUT_USER_ID }}
+          AVIASALES_API_KEY: ${{ secrets.AVIASALES_API_KEY }}
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+        run: npm run fare-watch:snapshot

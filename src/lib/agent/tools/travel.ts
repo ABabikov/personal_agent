@@ -12,6 +12,13 @@ import {
   type TripEventType,
 } from "@/lib/db/travel";
 import { searchFlights, searchHotels, searchTours } from "@/lib/features/travel/search";
+import {
+  createFareWatchClient,
+  deactivateFareWatch,
+  listFareWatchCards,
+  saveFareWatch,
+  snapshotUserFareWatches,
+} from "@/lib/features/travel/fareWatch";
 import type { TravelBookingKind, TravelBookingStatus, TripPlanStatus } from "@/types/database";
 
 const PLAN_STATUS = ["draft", "confirmed", "completed", "cancelled"] as const;
@@ -358,6 +365,102 @@ export const deleteTripEventTool: AgentTool = {
     const res = await deleteTripEvent(ctx.userId, str(args.planId), str(args.eventId));
     if ("error" in res) return { ok: false, error: res.error };
     return { ok: true, data: { planId: res.plan.id, events: res.plan.events } };
+  },
+};
+
+export const listFareWatchesTool: AgentTool = {
+  name: "list_fare_watches",
+  description:
+    "Слежение за ценами направлений на ближайшие полгода: минимум, максимум, самый дешёвый день, история минимума. Цены из кэша Aviasales, не выдумывай ряд.",
+  parameters: { type: "object", properties: {}, additionalProperties: false },
+  execute: async (_args, ctx) => {
+    try {
+      const res = await listFareWatchCards(createFareWatchClient(), ctx.userId);
+      if ("error" in res) return { ok: false, error: res.error };
+      return {
+        ok: true,
+        data: {
+          watches: res.cards.map((card) => ({
+            id: card.id,
+            origin: card.originLabel,
+            destination: card.destinationLabel,
+            minAnyRub: card.minAnyRub,
+            maxAnyRub: card.maxAnyRub,
+            minDirectRub: card.minDirectRub,
+            cheapestDepartDate: card.cheapestDepartDate,
+            observedOn: card.observedOn,
+            priceCapRub: card.priceCapRub,
+            newLow: card.newLow,
+            belowCap: card.belowCap,
+            note: card.note,
+            history: card.history,
+          })),
+        },
+      };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  },
+};
+
+export const saveFareWatchTool: AgentTool = {
+  name: "save_fare_watch",
+  description:
+    "Добавляет направление в слежение на ближайшие полгода, даты не нужны. Только после явного «да». Сначала покажи откуда, куда и потолок цены, если он есть.",
+  parameters: {
+    type: "object",
+    properties: {
+      origin: { type: "string", description: "Город вылета, по умолчанию Новосибирск." },
+      destination: { type: "string" },
+      priceCapRub: { type: "number", description: "Необязательный потолок цены в рублях." },
+    },
+    required: ["destination"],
+    additionalProperties: false,
+  },
+  execute: async (args, ctx) => {
+    try {
+      const db = createFareWatchClient();
+      const saved = await saveFareWatch(db, ctx.userId, {
+        origin: str(args.origin) || "Новосибирск",
+        destination: str(args.destination),
+        priceCapRub: num(args.priceCapRub),
+      });
+      if ("error" in saved) return { ok: false, error: saved.error };
+      const snapped = await snapshotUserFareWatches(db, ctx.userId, saved.watch.id);
+      if ("error" in snapped) {
+        const listed = await listFareWatchCards(db, ctx.userId);
+        if ("error" in listed) return { ok: false, error: listed.error };
+        return { ok: true, data: { watch: saved.watch, warning: snapped.error, watches: listed.cards } };
+      }
+      return { ok: true, data: { watch: saved.watch, watches: snapped.cards } };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  },
+};
+
+export const deleteFareWatchTool: AgentTool = {
+  name: "delete_fare_watch",
+  description: "Снимает направление со слежения. Только после явного «да». id бери из list_fare_watches.",
+  parameters: {
+    type: "object",
+    properties: { id: { type: "string" } },
+    required: ["id"],
+    additionalProperties: false,
+  },
+  execute: async (args, ctx) => {
+    const id = str(args.id);
+    if (!id) return { ok: false, error: "Нужен id слежения." };
+    try {
+      const db = createFareWatchClient();
+      const removed = await deactivateFareWatch(db, ctx.userId, id);
+      if ("error" in removed) return { ok: false, error: removed.error };
+      const listed = await listFareWatchCards(db, ctx.userId);
+      if ("error" in listed) return { ok: false, error: listed.error };
+      return { ok: true, data: { watches: listed.cards } };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
   },
 };
 

@@ -61,6 +61,9 @@ import {
   searchFlightsTool,
   searchHotelsTool,
   searchToursTool,
+  listFareWatchesTool,
+  saveFareWatchTool,
+  deleteFareWatchTool,
   updateTravelBookingTool,
   updateTripPlanTool,
 } from "@/lib/agent/tools/travel";
@@ -160,6 +163,9 @@ export const AGENT_TOOLS: AgentTool[] = [
   searchFlightsTool,
   searchHotelsTool,
   searchToursTool,
+  listFareWatchesTool,
+  saveFareWatchTool,
+  deleteFareWatchTool,
 ];
 
 const TOOLS_BY_NAME = new Map(AGENT_TOOLS.map((t) => [t.name, t]));

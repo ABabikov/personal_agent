@@ -1140,6 +1140,70 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["travel_bookings"]["Insert"]>;
         Relationships: [];
       };
+      fare_watches: {
+        Row: {
+          id: string;
+          user_id: string;
+          origin_label: string;
+          destination_label: string;
+          origin_iata: string;
+          destination_iata: string;
+          one_way: boolean;
+          horizon_months: number;
+          price_cap_rub: number | null;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          origin_label: string;
+          destination_label: string;
+          origin_iata: string;
+          destination_iata: string;
+          one_way?: boolean;
+          horizon_months?: number;
+          price_cap_rub?: number | null;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["fare_watches"]["Insert"]>;
+        Relationships: [];
+      };
+      fare_snapshots: {
+        Row: {
+          id: string;
+          user_id: string;
+          watch_id: string;
+          observed_on: string;
+          depart_date: string;
+          price_rub: number;
+          transfers: number | null;
+          is_direct: boolean;
+          airline: string | null;
+          found_at: string | null;
+          url: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          watch_id: string;
+          observed_on: string;
+          depart_date: string;
+          price_rub: number;
+          transfers?: number | null;
+          is_direct?: boolean;
+          airline?: string | null;
+          found_at?: string | null;
+          url?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["fare_snapshots"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

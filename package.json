@@ -24,6 +24,7 @@
     "backup:excel:dry": "tsx scripts/backup-supabase-to-excel.ts --dry-run",
     "backup:all": "tsx scripts/backup-supabase-all.ts",
     "backup:all:dry": "tsx scripts/backup-supabase-all.ts --dry-run",
+    "fare-watch:snapshot": "tsx scripts/snapshot-fare-watches.ts",
     "start": "next start",
     "lint": "eslint",
     "setup:kids-bot": "node scripts/setup-kids-bot.mjs",
