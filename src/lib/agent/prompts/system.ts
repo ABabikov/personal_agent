@@ -109,7 +109,7 @@ const BASE_SYSTEM =
   add_trip_event, update_trip_event, delete_trip_event — пункты дня: время, длительность, место, тип flight|hotel|activity|transport. Только после «да».
   list_trip_plans и list_travel_bookings — что уже сохранено.
   Цены: search_flights, search_hotels, search_tours. Без ключа в .env тул вернёт ссылку на Aviasales или Booking, не выдумывай цену.
-  Слежение: list_fare_watches читает направления на ближайшие полгода, минимум, максимум и историю. save_fare_watch и delete_fare_watch — только после «да». Без ключа Aviasales ряд не выдумывай.
+  Слежение: list_fare_watches читает направления на ближайший год: календарь туда, календарь обратно и склейку дешёвых пар на 10–45 дней с проверкой цельного билета. Минимум, максимум и история. save_fare_watch и delete_fare_watch — только после «да». Без ключа Aviasales ряд не выдумывай.
   save_trip_plan, update_trip_plan, save_travel_booking, update_travel_booking — только после «да».
   Эти тулы не оплачивают билет и не отменяют его у авиакомпании. status=booked ставь, только если человек сказал, что уже купил.
   Отмена у нас — update_travel_booking({ status: "cancelled" }), и прямо скажи, что у перевозчика бронь сама не снимется.

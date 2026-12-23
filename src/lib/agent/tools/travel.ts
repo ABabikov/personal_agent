@@ -371,7 +371,7 @@ export const deleteTripEventTool: AgentTool = {
 export const listFareWatchesTool: AgentTool = {
   name: "list_fare_watches",
   description:
-    "Слежение за ценами направлений на ближайшие полгода: минимум, максимум, самый дешёвый день, история минимума. Цены из кэша Aviasales, не выдумывай ряд.",
+    "Слежение за ценами направлений на ближайший год: календарь туда, календарь обратно и склейка дешёвых пар на 10–45 дней с проверкой цельного билета. Минимум, максимум, самый дешёвый день, история минимума. Цены из кэша Aviasales, не выдумывай ряд.",
   parameters: { type: "object", properties: {}, additionalProperties: false },
   execute: async (_args, ctx) => {
     try {
@@ -394,6 +394,18 @@ export const listFareWatchesTool: AgentTool = {
             belowCap: card.belowCap,
             note: card.note,
             history: card.history,
+            series: card.series.map((item) => ({
+              leg: item.leg,
+              label: item.label,
+              minRub: item.minRub,
+              maxRub: item.maxRub,
+              minDirectRub: item.minDirectRub,
+              cheapestDepartDate: item.cheapestDepartDate,
+              newLow: item.newLow,
+            })),
+            combinations: card.combinations,
+            comboMinRub: card.comboMinRub,
+            comboNewLow: card.comboNewLow,
           })),
         },
       };
@@ -406,7 +418,7 @@ export const listFareWatchesTool: AgentTool = {
 export const saveFareWatchTool: AgentTool = {
   name: "save_fare_watch",
   description:
-    "Добавляет направление в слежение на ближайшие полгода, даты не нужны. Только после явного «да». Сначала покажи откуда, куда и потолок цены, если он есть.",
+    "Добавляет направление в слежение на ближайший год, даты не нужны. Только после явного «да». Сначала покажи откуда, куда и потолок цены, если он есть.",
   parameters: {
     type: "object",
     properties: {

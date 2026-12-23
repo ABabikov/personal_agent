@@ -21,6 +21,9 @@ async function main() {
   }
   console.log(`watches ${result.cards.length}`);
   for (const note of result.notes) console.log(note);
+  if (result.notes.some((note) => /HTTP |fetch failed|429|не ответил/i.test(note))) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error) => {

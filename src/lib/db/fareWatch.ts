@@ -1,6 +1,6 @@
-import type { FareWatchCard } from "@/lib/features/travel/fareWatch";
+import type { FareCombo, FareDayPrice, FareStaySeries, FareWatchCard } from "@/lib/features/travel/fareWatch";
 
-export type { FareWatchCard };
+export type { FareCombo, FareDayPrice, FareStaySeries, FareWatchCard };
 
 async function readJson(res: Response): Promise<{ error?: string; cards?: FareWatchCard[] }> {
   return (await res.json()) as { error?: string; cards?: FareWatchCard[] };

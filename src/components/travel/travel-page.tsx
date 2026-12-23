@@ -9,7 +9,6 @@ import { useRegisterPageChatContext } from "@/contexts/page-chat-context";
 import {
   listTravelBookings,
   listTripPlans,
-  saveTravelBooking,
   saveTripPlan,
   type TravelBooking,
   type TripPlan,
@@ -18,19 +17,6 @@ import { getWorkoutUserId } from "@/lib/db/workoutUserId";
 import { AviasalesMap } from "@/components/travel/aviasales-map";
 import { FareWatchPanel } from "@/components/travel/fare-watch";
 import { TripSchedule } from "@/components/travel/trip-schedule";
-
-type SearchKind = "flight" | "hotel" | "tour";
-
-type Offer = {
-  id: string;
-  title: string;
-  detail: string;
-  priceRub: number | null;
-  url: string | null;
-  kind: SearchKind;
-  startsAt: string | null;
-  endsAt: string | null;
-};
 
 const fieldClass =
   "h-8 w-full rounded-lg border border-glow-primary/30 bg-card/30 px-2.5 text-sm outline-none focus-visible:border-glow-primary/60";
@@ -51,12 +37,6 @@ export function TravelPage() {
   const [destination, setDestination] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [kind, setKind] = useState<SearchKind>("flight");
-  const [origin, setOrigin] = useState("Новосибирск");
-  const [target, setTarget] = useState("");
-  const [note, setNote] = useState("");
-  const [searchUrl, setSearchUrl] = useState<string | null>(null);
-  const [offers, setOffers] = useState<Offer[]>([]);
 
   const selected = plans.find((p) => p.id === selectedId) ?? null;
 
@@ -127,67 +107,6 @@ export function TravelPage() {
     await reload(userId, res.plan.id);
   }
 
-  async function runSearch() {
-    setBusy(true);
-    setOffers([]);
-    setSearchUrl(null);
-    const res = await fetch("/api/travel/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        kind === "hotel"
-          ? { kind, city: target, checkIn: startDate, checkOut: endDate, adults: 1 }
-          : kind === "tour"
-            ? { kind, destination: target, departureCity: origin, dateFrom: startDate, dateTo: endDate, adults: 1 }
-            : { kind, origin, destination: target, departDate: startDate, returnDate: endDate || undefined }
-      ),
-    });
-    const json = (await res.json()) as {
-      error?: string;
-      note?: string;
-      searchUrl?: string | null;
-      offers?: Record<string, unknown>[];
-    };
-    setBusy(false);
-    if (!res.ok) {
-      setError(json.error ?? "Поиск не удался");
-      return;
-    }
-    setNote(json.note ?? "");
-    setSearchUrl(json.searchUrl ?? null);
-    setOffers(
-      (json.offers ?? []).map((row) => ({
-        id: String(row.id ?? ""),
-        title: String(row.hotel ?? row.name ?? `${row.origin ?? ""} → ${row.destination ?? ""}`),
-        detail: [row.airline, row.region, row.operator, row.departsAt].filter(Boolean).join(" · "),
-        priceRub: typeof row.priceRub === "number" ? row.priceRub : null,
-        url: typeof row.url === "string" ? row.url : null,
-        kind,
-        startsAt: startDate || null,
-        endsAt: endDate || null,
-      }))
-    );
-  }
-
-  async function keep(offer: Offer) {
-    if (!userId) return;
-    const res = await saveTravelBooking(userId, {
-      tripPlanId: selectedId,
-      kind: offer.kind,
-      title: offer.title,
-      priceRub: offer.priceRub,
-      url: offer.url,
-      startsAt: offer.startsAt,
-      endsAt: offer.endsAt,
-      status: "draft",
-    });
-    if ("error" in res) {
-      setError(res.error);
-      return;
-    }
-    await reload(userId, selectedId);
-  }
-
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-24 pt-4">
       <header className="flex items-center gap-2">
@@ -235,7 +154,7 @@ export function TravelPage() {
           <CardTitle className="text-base">Карта цен</CardTitle>
         </CardHeader>
         <CardContent>
-          <AviasalesMap originCity={origin} />
+          <AviasalesMap originCity="Новосибирск" />
         </CardContent>
       </Card>
 
@@ -263,50 +182,6 @@ export function TravelPage() {
           </CardContent>
         </Card>
       )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Поиск</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2">
-          <div className="flex gap-2">
-            {(["flight", "hotel", "tour"] as const).map((item) => (
-              <Button key={item} variant={kind === item ? "default" : "outline"} onClick={() => setKind(item)}>
-                {item === "flight" ? "Билеты" : item === "hotel" ? "Отели" : "Туры"}
-              </Button>
-            ))}
-          </div>
-          {kind !== "hotel" && (
-            <Input className={fieldClass} placeholder="Откуда" value={origin} onChange={(e) => setOrigin(e.target.value)} />
-          )}
-          <Input
-            className={fieldClass}
-            placeholder={kind === "tour" ? "Страна" : "Куда"}
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-          />
-          <Button disabled={busy || !target.trim() || !startDate} onClick={() => void runSearch()}>
-            {busy ? "Ищу…" : "Найти"}
-          </Button>
-          {note && <p className="text-sm text-muted-foreground">{note}</p>}
-          {searchUrl && (
-            <a className="text-sm text-primary underline" href={searchUrl} target="_blank" rel="noreferrer">
-              Открыть поиск у провайдера
-            </a>
-          )}
-          {offers.map((offer) => (
-            <div key={offer.id} className="flex items-center justify-between gap-3 text-sm">
-              <div>
-                <div>{offer.title}</div>
-                <div className="text-muted-foreground">{offer.detail || rub(offer.priceRub)}</div>
-              </div>
-              <Button variant="outline" disabled={!selectedId} onClick={() => void keep(offer)}>
-                В план
-              </Button>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
     </div>
   );
 }
