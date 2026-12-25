@@ -31,6 +31,24 @@ export type ExpenseRuleOrigin = "manual" | "llm" | "learned";
 
 export type NearbyEventSource = "kudago" | "web";
 
+export type JobSource =
+  | "employer"
+  | "greenhouse"
+  | "lever"
+  | "workday"
+  | "rigzone"
+  | "remotive"
+  | "remoteok"
+  | "web";
+
+export type JobApplicationStatus =
+  | "new"
+  | "reviewed"
+  | "applied"
+  | "interview"
+  | "offer"
+  | "rejected";
+
 export type TripPlanStatus = "draft" | "confirmed" | "completed" | "cancelled";
 
 export type TravelBookingKind = "flight" | "hotel" | "tour" | "cruise" | "other";
@@ -1224,6 +1242,96 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["fare_snapshots"]["Insert"]>;
+        Relationships: [];
+      };
+      job_search_settings: {
+        Row: {
+          user_id: string;
+          profile_summary: string | null;
+          days_back: number;
+          remote_only: boolean;
+          employer_boards: unknown;
+          last_digest: string | null;
+          last_notes: string | null;
+          collected_count: number;
+          ranked_count: number;
+          refreshed_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          profile_summary?: string | null;
+          days_back?: number;
+          remote_only?: boolean;
+          employer_boards?: unknown;
+          last_digest?: string | null;
+          last_notes?: string | null;
+          collected_count?: number;
+          ranked_count?: number;
+          refreshed_at?: string | null;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["job_search_settings"]["Insert"]>;
+        Relationships: [];
+      };
+      job_applications: {
+        Row: {
+          id: string;
+          user_id: string;
+          source: JobSource;
+          external_key: string;
+          title: string;
+          company: string;
+          location: string | null;
+          url: string;
+          description_raw: string | null;
+          salary_text: string | null;
+          published_at: string | null;
+          lane: string | null;
+          aggregator_url: string | null;
+          match_score: number | null;
+          match_why: string | null;
+          tailored_cv: string | null;
+          cover_letter: string | null;
+          tailored_cv_url: string | null;
+          status: JobApplicationStatus;
+          notes: string | null;
+          hidden: boolean;
+          description_embedding: number[] | null;
+          first_seen_at: string;
+          last_seen_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          source: JobSource;
+          external_key: string;
+          title: string;
+          company: string;
+          location?: string | null;
+          url: string;
+          description_raw?: string | null;
+          salary_text?: string | null;
+          published_at?: string | null;
+          lane?: string | null;
+          aggregator_url?: string | null;
+          match_score?: number | null;
+          match_why?: string | null;
+          tailored_cv?: string | null;
+          cover_letter?: string | null;
+          tailored_cv_url?: string | null;
+          status?: JobApplicationStatus;
+          notes?: string | null;
+          hidden?: boolean;
+          description_embedding?: number[] | null;
+          first_seen_at?: string;
+          last_seen_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["job_applications"]["Insert"]>;
         Relationships: [];
       };
     };

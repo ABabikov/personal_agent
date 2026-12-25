@@ -8,6 +8,7 @@ export const CHAT_ROUTE_LABELS: Record<string, string> = {
   "/nutrition": "Дневник питания",
   "/nearby": "События рядом",
   "/travel": "Поездки — план, билеты, отели и слежение за ценами",
+  "/job-hunter": "Рынок вакансий — мониторинг и рейтинг",
   "/chat": "Чат с Jarvis",
   "/profile": "Профиль и параметры",
 };
