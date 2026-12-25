@@ -79,7 +79,12 @@
 
 Срезы: geology / petrophysics, wireline / LWD / MWD, petroleum data, software в energy, data / ML в energy, digital oilfield.
 
-Источники первого спринта: Rigzone, Remotive, Remote OK, публичные Greenhouse/Lever board’ы, Tavily для discovery публичных страниц LinkedIn Jobs, Indeed и карьерных сайтов. LinkedIn и Indeed напрямую не парсятся.
+Порядок съёма: сначала оригинальные сайты, потом агрегаторы.
+
+1. **Оригинальные сайты.** Карьерные страницы работодателей и их ATS: Greenhouse, Lever, публичный board компании. Стартовый список — energy и energy-tech: SLB, Halliburton, Baker Hughes, Weatherford, bp, Shell, Equinor, ADNOC, плюс компании, которые пользователь добавит в настройки. Описание и ссылка берутся с сайта работодателя.
+2. **Агрегаторы.** Rigzone, Remotive, Remote OK и Tavily по публичным страницам LinkedIn Jobs, Indeed и чужим доскам. Агрегатор добавляет роль, только если её ещё нет с оригинального сайта. Если оригинал нашёлся позже, карточка переезжает на ссылку работодателя.
+
+LinkedIn и Indeed напрямую не парсятся. Один упавший оригинальный сайт не останавливает остальные сайты и агрегаторы.
 
 Рейтинг 0–100 у каждой вакансии:
 1. пересечение с доменом и с IT/AI;

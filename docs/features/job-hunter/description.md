@@ -28,10 +28,9 @@
 ## Data Sources
 | Source | Type | Access Method |
 |--------|------|----------------|
-| Rigzone | отраслевой рынок O&G | публичная лента / поиск |
-| Remotive, Remote OK | remote software / data / ML | открытый JSON |
-| Greenhouse / Lever | карьера energy-tech компаний | публичные board API |
-| Tavily | discovery публичных страниц вакансий | `TAVILY_API_KEY` |
+| Карьерные сайты и ATS работодателей | оригинальные вакансии | Greenhouse, Lever, публичный board компании |
+| Rigzone, Remotive, Remote OK | агрегаторы, второй проход | публичная лента / открытый JSON |
+| Tavily | discovery агрегаторов и чужих досок | `TAVILY_API_KEY` |
 | `user_context` | профессиональные факты | своя база |
 | OpenRouter / Qwen | рейтинг и черновик резюме | существующий ключ LLM |
 
