@@ -40,6 +40,7 @@ export interface ToolSpec {
 }
 
 export interface ChatCompletionInput {
+  provider?: LlmProvider;
   messages: ChatMessageForApi[];
   tools?: ToolSpec[];
   toolChoice?: "auto" | "none" | "required";
@@ -129,7 +130,7 @@ export async function chatCompletion(
 ): Promise<ChatCompletionResult> {
   const temperature = input.temperature ?? 0.3;
   const maxTokens = input.maxTokens ?? getAgentMaxCompletionTokens();
-  const providers = llmProvidersToTry();
+  const providers = input.provider ? [input.provider] : llmProvidersToTry();
 
   const attempts: ChatCompletionResult["attempts"] = [];
 

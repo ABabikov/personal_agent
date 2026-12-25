@@ -1,11 +1,22 @@
 import { NextResponse } from "next/server";
 import { runAgent } from "@/lib/agent/loop";
+import { getChatProvider } from "@/lib/agent/llm/models";
+import { isSiteAuthConfigured } from "@/lib/auth/site-session";
 import { safeParseClientMealPlanPayload } from "@/lib/features/meal-plan/mealPlanMerge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
+  const cursor = getChatProvider() === "cursor";
+  // Сессию проверяет middleware. Не открываем платный чат при отключённом входе.
+  if (cursor && (!isSiteAuthConfigured() || !process.env.CURSOR_API_KEY?.trim())) {
+    return NextResponse.json(
+      { error: "Для Cursor нужны CURSOR_API_KEY, SITE_PASSWORD и SITE_AUTH_SECRET" },
+      { status: 503 }
+    );
+  }
   let body: unknown;
   try {
     body = await req.json();
@@ -39,9 +50,17 @@ export async function POST(req: Request) {
       userMessage: message,
       pageContext: pageContext || undefined,
       mealPlanClient: mealPlanClient ?? null,
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(110_000)]),
     });
     return NextResponse.json(result);
   } catch (e) {
+    if (cursor) {
+      console.error("[api/chat] Cursor:", e instanceof Error ? e.name : "error");
+      return NextResponse.json(
+        { error: "Чат Cursor не завершил запрос. Проверь подключение, ключ и лимит подписки. OpenRouter не запускался автоматически." },
+        { status: 502 }
+      );
+    }
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[api/chat] runAgent failed:", msg);
     return NextResponse.json({ error: msg }, { status: 500 });

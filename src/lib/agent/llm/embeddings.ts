@@ -7,6 +7,7 @@ import {
   RETRYABLE_STATUSES,
   buildEmbeddingChain,
   getEmbeddingEndpoint,
+  getChatProvider,
   EMBEDDING_DIMENSIONS,
   DEFAULT_HTTP_TIMEOUT_MS,
 } from "@/lib/agent/llm/models";
@@ -16,6 +17,9 @@ export async function embedText(
   primary?: string | null
 ): Promise<{ embedding: number[]; modelUsed: string } | null> {
   if (!text || !text.trim()) return null;
+  if (getChatProvider() === "cursor" && process.env.CHAT_EXTERNAL_EMBEDDINGS !== "true") {
+    return null;
+  }
 
   let endpoint: { baseUrl: string; apiKey: string };
   try {

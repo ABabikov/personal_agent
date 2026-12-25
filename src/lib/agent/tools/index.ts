@@ -2,6 +2,7 @@
  * Реестр всех инструментов агента: единая точка входа для loop.ts и api-роута.
  */
 
+import Ajv from "ajv";
 import type { AgentTool, ToolContext, ToolResult } from "@/lib/agent/tools/types";
 import type { ToolSpec } from "@/lib/agent/llm/openrouter";
 import {
@@ -169,6 +170,7 @@ export const AGENT_TOOLS: AgentTool[] = [
 ];
 
 const TOOLS_BY_NAME = new Map(AGENT_TOOLS.map((t) => [t.name, t]));
+const validator = new Ajv({ ownProperties: true, allErrors: true });
 
 /** Преобразует тулы в OpenAI-style спецификации для OpenRouter. */
 export function toolsToSpecs(): ToolSpec[] {
@@ -201,7 +203,28 @@ export async function runTool(
       };
     }
   }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { ok: false, error: "Аргументы инструмента должны быть JSON-объектом." };
+  }
+  if (name === "log_weight" && Object.hasOwn(parsed, "weightKg")) {
+    if (Object.hasOwn(parsed, "kg") && parsed.kg !== parsed.weightKg) {
+      return { ok: false, error: "Разные kg и weightKg. Укажи одно значение kg." };
+    }
+    parsed.kg = parsed.weightKg;
+    delete parsed.weightKg;
+  }
   try {
+    // Ajv кеширует скомпилированную схему по ссылке из реестра.
+    const validate = validator.compile(tool.parameters);
+    if (!validate(parsed)) {
+      const errors = validate.errors?.slice(0, 4).map((issue) =>
+        `${issue.instancePath || "/"} ${issue.message} ${JSON.stringify(issue.params)}`
+      );
+      return {
+        ok: false,
+        error: `${name} не выполнен. Исправь аргументы по схеме: ${errors?.join("; ")}`,
+      };
+    }
     return await tool.execute(parsed, ctx);
   } catch (e) {
     return {
