@@ -18,6 +18,8 @@ export type PageChatContextValue = {
   /** Текстовое описание того, что пользователь видит */
   pageSummary: string;
   setPageContext: (title: string, summary: string) => void;
+  openChat: () => void;
+  setOpenChatHandler: (handler: (() => void) | null) => void;
 };
 
 const PageChatContext = createContext<PageChatContextValue | null>(null);
@@ -26,11 +28,20 @@ export function PageChatProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [pageTitle, setPageTitle] = useState("");
   const [pageSummary, setPageSummary] = useState("");
+  const [openChatHandler, setOpenChatHandlerState] = useState<(() => void) | null>(null);
 
   const setPageContext = useCallback((title: string, summary: string) => {
     setPageTitle(title);
     setPageSummary(summary);
   }, []);
+
+  const setOpenChatHandler = useCallback((handler: (() => void) | null) => {
+    setOpenChatHandlerState(() => handler);
+  }, []);
+
+  const openChat = useCallback(() => {
+    openChatHandler?.();
+  }, [openChatHandler]);
 
   const value = useMemo(
     () => ({
@@ -38,8 +49,10 @@ export function PageChatProvider({ children }: { children: ReactNode }) {
       pageTitle,
       pageSummary,
       setPageContext,
+      openChat,
+      setOpenChatHandler,
     }),
-    [pathname, pageTitle, pageSummary, setPageContext]
+    [pathname, pageTitle, pageSummary, setPageContext, openChat, setOpenChatHandler]
   );
 
   return (

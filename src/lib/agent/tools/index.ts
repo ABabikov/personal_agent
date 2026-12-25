@@ -87,6 +87,16 @@ import {
   searchFoodProductsTool,
   suggestRemainingMealsTool,
 } from "@/lib/agent/tools/nutrition";
+import {
+  buildJobResumeFileTool,
+  getJobApplicationTool,
+  getJobMarketTool,
+  hideJobApplicationTool,
+  saveJobSearchSettingsTool,
+  scanJobMarketTool,
+  tailorAndPrepareApplicationTool,
+  updateApplicationStatusTool,
+} from "@/lib/agent/tools/job-hunter";
 
 export const AGENT_TOOLS: AgentTool[] = [
   // профиль
@@ -166,6 +176,14 @@ export const AGENT_TOOLS: AgentTool[] = [
   listFareWatchesTool,
   saveFareWatchTool,
   deleteFareWatchTool,
+  getJobMarketTool,
+  scanJobMarketTool,
+  getJobApplicationTool,
+  tailorAndPrepareApplicationTool,
+  buildJobResumeFileTool,
+  updateApplicationStatusTool,
+  hideJobApplicationTool,
+  saveJobSearchSettingsTool,
 ];
 
 const TOOLS_BY_NAME = new Map(AGENT_TOOLS.map((t) => [t.name, t]));

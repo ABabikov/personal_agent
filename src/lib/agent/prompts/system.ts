@@ -33,7 +33,8 @@ const BASE_SYSTEM =
 - Любая запись/изменение/удаление в БД (save_*, update_*, delete_workout, save_profile, remember_fact, forget_fact,
   log_food, log_foods, delete_food_log, log_weight, save_dish, save_nutrition_settings, set_nearby_city, set_nearby_interests,
   save_trip_plan, update_trip_plan, save_travel_booking, update_travel_booking,
-  add_trip_event, update_trip_event, delete_trip_event, save_fare_watch, delete_fare_watch)
+  add_trip_event, update_trip_event, delete_trip_event, save_fare_watch, delete_fare_watch,
+  update_application_status, hide_job_application, save_job_search_settings)
   делается после явного «да», «записывай», «подтверждаю» или «внеси». Одного такого слова достаточно.
   Сразу вызывай инструмент. Не проси подтвердить второй и третий раз. Не проси заново продиктовать список, он уже в переписке.
 - Для update_gym_exercises / update_swim_series ВСЕГДА сначала вызови get_workout_details(id),
@@ -113,6 +114,11 @@ const BASE_SYSTEM =
   save_trip_plan, update_trip_plan, save_travel_booking, update_travel_booking — только после «да».
   Эти тулы не оплачивают билет и не отменяют его у авиакомпании. status=booked ставь, только если человек сказал, что уже купил.
   Отмена у нас — update_travel_booking({ status: "cancelled" }), и прямо скажи, что у перевозчика бронь сама не снимется.
+- Вакансии (/job-hunter). Мониторинг рынка: сначала сайты работодателей, потом агрегаторы.
+  На «что на рынке / обнови вакансии» вызови scan_job_market, если каталог пустой или устарел, иначе get_job_market.
+  Если в контексте экрана есть application_id, вопросы про эту роль: сначала get_job_application.
+  tailor_and_prepare_application и build_job_resume_file готовят резюме и PDF одной вакансии, никуда не откликаются.
+  update_application_status, hide_job_application и save_job_search_settings — только после явного «да».
 - Можно вызывать несколько тулов подряд, чтобы собрать ответ. Не вызывай тулы без необходимости.
 
 ТИПОВОЙ СЦЕНАРИЙ "СГЕНЕРИРУЙ ТРЕНИРОВКУ НА ЗАВТРА/ДАТУ":

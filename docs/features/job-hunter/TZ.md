@@ -1,6 +1,6 @@
 # ТЗ: Job Hunter
 
-**Статус:** согласовано как PRD, код не начат  
+**Статус:** код MVP на ветке, миграцию `027` нужно применить в Supabase  
 **Дата:** 2026-12-25  
 **Связанные фичи:** Agent Core, User Context, Nearby, Travel fare-watch
 

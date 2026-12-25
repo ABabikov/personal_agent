@@ -36,7 +36,7 @@ function genUuid(): string {
 }
 
 export function GlobalChat() {
-  const { pathname, pageTitle, pageSummary } = usePageChatContext();
+  const { pathname, pageTitle, pageSummary, setOpenChatHandler } = usePageChatContext();
   const [open, setOpen] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userIdError, setUserIdError] = useState<string | null>(null);
@@ -61,6 +61,11 @@ export function GlobalChat() {
       else setUserId(r.userId);
     })();
   }, []);
+
+  useEffect(() => {
+    setOpenChatHandler(() => setOpen(true));
+    return () => setOpenChatHandler(null);
+  }, [setOpenChatHandler]);
 
   useEffect(() => {
     if (!userId) return;
