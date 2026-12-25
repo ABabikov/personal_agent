@@ -1,6 +1,7 @@
 import { loadUserProfile } from "@/lib/db/profile";
 import { supabase } from "@/lib/db/supabase";
 import { dishPer100, macrosForGrams } from "@/lib/features/nutrition/dishMacros";
+import { rankFoodTexts } from "@/lib/features/nutrition/referenceCatalog";
 import { estimateSwimCalories } from "@/lib/features/workouts/calories";
 import { summarizeWeek, weekDates, type WeekSummary } from "@/lib/features/nutrition/week";
 import { todayIso, type MealSlotId } from "@/lib/features/nutrition/slots";
@@ -212,17 +213,11 @@ export async function searchLocalProducts(
   query: string,
   limit = 8
 ): Promise<{ products: FoodProduct[] } | { error: string }> {
+  const listed = await listFoodProducts(userId);
+  if ("error" in listed) return listed;
   const q = query.trim();
-  let req = supabase
-    .from("food_products")
-    .select("*")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (q.length > 0) req = req.ilike("name", `%${q}%`);
-  const { data, error } = await req;
-  if (error) return { error: error.message };
-  return { products: (data ?? []).map(mapProduct) };
+  if (!q) return { products: listed.products.slice(0, limit) };
+  return { products: rankFoodTexts(q, listed.products, (product) => product.name, limit) };
 }
 
 export async function listFoodProducts(

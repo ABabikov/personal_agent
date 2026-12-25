@@ -15,7 +15,7 @@ import {
 import { dishPer100, macrosForGrams } from "@/lib/features/nutrition/dishMacros";
 import { gramsFromAmount, type AmountUnit } from "@/lib/features/nutrition/portionUnits";
 import {
-  foodQueryMatches,
+  rankFoodTexts,
   searchReferenceFoods,
   type ReferenceFood,
 } from "@/lib/features/nutrition/referenceCatalog";
@@ -107,7 +107,7 @@ export function DishBuilder({
   const queryTrim = query.trim();
   const referenceHits = queryTrim.length >= 2 ? searchReferenceFoods(queryTrim, 24) : [];
   const localHits =
-    queryTrim.length >= 2 ? products.filter((p) => foodQueryMatches(queryTrim, p.name)).slice(0, 6) : [];
+    queryTrim.length >= 2 ? rankFoodTexts(queryTrim, products, (p) => p.name, 6) : [];
 
   const preview = useMemo(() => {
     const ingredients = lines.flatMap((line) => {

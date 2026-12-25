@@ -73,7 +73,7 @@ export const REFERENCE_FOODS: ReferenceFood[] = [
   { id: "ham-venezia", name: "Ветчина Венеция", aliases: ["ветчина венеция", "венеция ветчина"], kcalPer100: 120, proteinPer100: 17, fatPer100: 4.5, carbsPer100: 2.5, note: "с упаковки" },
   { id: "turkey-breast", name: "Индейка, грудка", aliases: ["филе индейки"], kcalPer100: 114, proteinPer100: 23.6, fatPer100: 1.5, carbsPer100: 0 },
   { id: "egg", name: "Яйцо куриное", aliases: ["яйца", "яйцо"], kcalPer100: 157, proteinPer100: 12.7, fatPer100: 11.5, carbsPer100: 0.7, pieceGrams: 55, note: "1 шт ≈ 55 г" },
-  { id: "egg-white", name: "Яичный белок", aliases: ["белок яйца"], kcalPer100: 44, proteinPer100: 11.1, fatPer100: 0, carbsPer100: 0.7 },
+  { id: "egg-white", name: "Яичный белок", aliases: ["белок яйца", "яйцо белок"], kcalPer100: 44, proteinPer100: 11.1, fatPer100: 0, carbsPer100: 0.7 },
   { id: "pollock-boiled", name: "Минтай", aliases: ["минтай отварной", "филе минтая"], kcalPer100: 79, proteinPer100: 17.6, fatPer100: 1, carbsPer100: 0, note: "отварной" },
   { id: "pollock", name: "Минтай сырой", aliases: [], kcalPer100: 72, proteinPer100: 15.9, fatPer100: 0.9, carbsPer100: 0, note: "сырой" },
   { id: "herring-brine", name: "Сельдь в рассоле", aliases: ["селедка", "селедка в рассоле", "селедка в рассле", "сельдь соленая"], kcalPer100: 217, proteinPer100: 19.8, fatPer100: 15.4, carbsPer100: 0, note: "слабосолёная" },
@@ -96,7 +96,7 @@ export const REFERENCE_FOODS: ReferenceFood[] = [
   { id: "rice-dry", name: "Рис сухой", aliases: ["рис крупа", "рис"], kcalPer100: 333, proteinPer100: 7, fatPer100: 1, carbsPer100: 74 },
   { id: "rice-boiled", name: "Рис отварной", aliases: ["рис вареный"], kcalPer100: 116, proteinPer100: 2.2, fatPer100: 0.5, carbsPer100: 24.9 },
   { id: "oats-dry", name: "Овсянка сухая", aliases: ["овсяные хлопья", "геркулес"], kcalPer100: 342, proteinPer100: 12.3, fatPer100: 6.1, carbsPer100: 59.5 },
-  { id: "oats-boiled", name: "Овсянка на воде", aliases: ["овсяная каша"], kcalPer100: 88, proteinPer100: 3, fatPer100: 1.7, carbsPer100: 15 },
+  { id: "oats-boiled", name: "Овсянка на воде", aliases: ["овсяная каша", "овсянка с чиа"], kcalPer100: 88, proteinPer100: 3, fatPer100: 1.7, carbsPer100: 15 },
   { id: "pasta-dry", name: "Макароны сухие", aliases: ["паста сухая", "спагетти"], kcalPer100: 344, proteinPer100: 10.4, fatPer100: 1.1, carbsPer100: 71.5 },
   { id: "pasta-boiled", name: "Макароны отварные", aliases: ["паста отварная"], kcalPer100: 112, proteinPer100: 3.5, fatPer100: 0.4, carbsPer100: 23.2 },
   { id: "potato-boiled", name: "Картофель", aliases: ["картошка", "картофель отварной", "картошка вареная"], kcalPer100: 82, proteinPer100: 2, fatPer100: 0.4, carbsPer100: 16.7, note: "отварной" },
@@ -155,7 +155,8 @@ export const REFERENCE_FOODS: ReferenceFood[] = [
   { id: "banana", name: "Банан", aliases: ["бананы", "фрукты"], kcalPer100: 96, proteinPer100: 1.5, fatPer100: 0.2, carbsPer100: 21, pieceGrams: 120, note: "1 шт ≈ 120 г", group: "fruit" },
   { id: "orange", name: "Апельсин", aliases: ["апельсины", "фрукты"], kcalPer100: 43, proteinPer100: 0.9, fatPer100: 0.2, carbsPer100: 8.1, pieceGrams: 150, note: "1 шт ≈ 150 г", group: "fruit" },
   { id: "pear", name: "Груша", aliases: ["груши", "фрукты"], kcalPer100: 47, proteinPer100: 0.4, fatPer100: 0.3, carbsPer100: 10.3, group: "fruit" },
-  { id: "tangerine", name: "Мандарин", aliases: ["мандарины", "фрукты"], kcalPer100: 38, proteinPer100: 0.8, fatPer100: 0.2, carbsPer100: 7.5, group: "fruit" },
+  { id: "tangerine", name: "Мандарин", aliases: ["мандарины", "фрукты"], kcalPer100: 38, proteinPer100: 0.8, fatPer100: 0.2, carbsPer100: 7.5, pieceGrams: 80, note: "1 шт ≈ 80 г", group: "fruit" },
+  { id: "persimmon", name: "Хурма", aliases: ["хурма", "фрукты"], kcalPer100: 67, proteinPer100: 0.5, fatPer100: 0.4, carbsPer100: 15.3, pieceGrams: 120, note: "1 шт ≈ 120 г", group: "fruit" },
   { id: "grapes", name: "Виноград", aliases: ["фрукты"], kcalPer100: 69, proteinPer100: 0.6, fatPer100: 0.2, carbsPer100: 16.8, group: "fruit" },
   { id: "kiwi", name: "Киви", aliases: ["фрукты"], kcalPer100: 47, proteinPer100: 1, fatPer100: 0.5, carbsPer100: 8, group: "fruit" },
 
@@ -203,6 +204,12 @@ function wordsMatch(queryWord: string, nameWord: string): boolean {
   return /^(а|я|ы|и|е|у|ой|ка|ки|ок)$/u.test(tail);
 }
 
+const SEARCH_STOP = new Set(["на", "из", "для", "без", "или", "как", "это", "шт"]);
+
+export function foodSearchTokens(query: string): string[] {
+  return tokens(query).filter((token) => !SEARCH_STOP.has(token));
+}
+
 export function foodQueryMatches(query: string, text: string): boolean {
   const queryTokens = tokens(query);
   if (queryTokens.length === 0) return false;
@@ -210,8 +217,27 @@ export function foodQueryMatches(query: string, text: string): boolean {
   return queryTokens.every((word) => hay.some((nameWord) => wordsMatch(word, nameWord)));
 }
 
-function foodTokens(food: ReferenceFood): string[] {
-  return tokens([food.name, ...food.aliases].join(" "));
+function tokenHits(queryTokens: string[], hay: string[]): number {
+  return queryTokens.filter((word) => hay.some((nameWord) => wordsMatch(word, nameWord))).length;
+}
+
+/** Сначала карточки со всеми словами запроса, затем совпадения хотя бы по одному слову. */
+export function rankFoodTexts<T>(
+  query: string,
+  items: T[],
+  textOf: (item: T) => string,
+  limit: number
+): T[] {
+  const queryTokens = foodSearchTokens(query);
+  if (queryTokens.length === 0) return [];
+  const ranked = items.flatMap((item) => {
+    const hay = tokens(textOf(item));
+    const hits = tokenHits(queryTokens, hay);
+    if (hits === 0) return [];
+    return [{ item, hits, all: hits === queryTokens.length, score: hits * 10 - hay.length }];
+  });
+  ranked.sort((a, b) => Number(b.all) - Number(a.all) || b.score - a.score);
+  return ranked.slice(0, limit).map((row) => row.item);
 }
 
 export function searchReferenceFoods(query: string, limit = 8): ReferenceFood[] {
@@ -222,17 +248,5 @@ export function searchReferenceFoods(query: string, limit = 8): ReferenceFood[] 
   if (normalized === "овощи" || normalized === "овощ") {
     return REFERENCE_FOODS.filter((food) => food.group === "vegetable").slice(0, Math.max(limit, 20));
   }
-  const queryTokens = tokens(query);
-  if (queryTokens.length === 0) return [];
-  const ranked = REFERENCE_FOODS.flatMap((food) => {
-    const hay = foodTokens(food);
-    const ok = queryTokens.every((word) => hay.some((nameWord) => wordsMatch(word, nameWord)));
-    if (!ok) return [];
-    const nameHits = tokens(food.name).filter((nameWord) =>
-      queryTokens.some((word) => wordsMatch(word, nameWord))
-    ).length;
-    return [{ food, score: nameHits * 10 - tokens(food.name).length }];
-  });
-  ranked.sort((a, b) => b.score - a.score);
-  return ranked.slice(0, limit).map((row) => row.food);
+  return rankFoodTexts(query, REFERENCE_FOODS, (food) => [food.name, ...food.aliases].join(" "), limit);
 }
