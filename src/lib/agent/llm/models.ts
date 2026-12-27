@@ -5,6 +5,14 @@
 
 export type LlmProvider = "openrouter" | "dashscope";
 
+/** Только /api/chat. Остальные функции сохраняют свой OpenAI-совместимый клиент. */
+export function getChatProvider() {
+  const mode = process.env.CHAT_PROVIDER?.trim().toLowerCase();
+  if (mode === "cursor" || mode === "openrouter") return mode;
+  if (mode) throw new Error("CHAT_PROVIDER: нужен cursor или openrouter");
+  return process.env.CURSOR_API_KEY?.trim() ? "cursor" : "legacy";
+}
+
 /**
  * Явно: LLM_PROVIDER=qwen|dashscope|openrouter.
  * Ключ DashScope сам по себе чат не переключает: он нужен диктовке.

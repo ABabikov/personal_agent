@@ -3,6 +3,8 @@
  * Без стриминга. После каждого шага сохраняем сообщение в БД (`chat_messages`).
  */
 
+import type { SDKCustomTool } from "@cursor/sdk";
+import { runCursor } from "@/lib/agent/llm/cursor";
 import {
   chatCompletion,
   type ChatCompletionResult,
@@ -11,6 +13,7 @@ import {
 import {
   getAgentMaxCompletionTokens,
   getAgentTemperature,
+  getChatProvider,
   PRIMARY_LLM_MODEL,
 } from "@/lib/agent/llm/models";
 import { runTool, toolsToSpecs } from "@/lib/agent/tools";
@@ -35,6 +38,7 @@ export type AgentRunInput = {
   mealPlanClient?: import("@/lib/features/meal-plan/mealPlanMerge").MealPlanAgentPayload | null;
   /** Жёсткий потолок шагов в ReAct-цикле. */
   maxIterations?: number;
+  signal?: AbortSignal;
 };
 
 export type AgentRunStep = {
@@ -58,6 +62,7 @@ export type AgentRunResult = {
 
 export async function runAgent(input: AgentRunInput): Promise<AgentRunResult> {
   const maxIterations = input.maxIterations ?? 8;
+  const provider = getChatProvider();
 
   // 1) Загружаем историю текущего conversation_id (до этого сообщения).
   const prior = await loadConversation(input.userId, input.conversationId);
@@ -95,8 +100,49 @@ export async function runAgent(input: AgentRunInput): Promise<AgentRunResult> {
   const tools = toolsToSpecs();
   const steps: AgentRunStep[] = [];
 
+  if (provider === "cursor") {
+    const ids = { userId: input.userId, conversationId: input.conversationId };
+    const customTools: Record<string, SDKCustomTool> = {};
+    const calls: AgentRunStep["toolCalls"] = [];
+    for (const { function: spec } of tools) {
+      const { name, description, parameters } = spec;
+      customTools[name] = {
+        description,
+        inputSchema: parameters as SDKCustomTool["inputSchema"],
+        async execute(args, context) {
+          context.signal?.throwIfAborted();
+          const id = context.toolCallId ?? crypto.randomUUID();
+          const json = JSON.stringify(args);
+          await saveAssistantMessage({
+            ...ids, content: "",
+            toolCalls: [{ id, type: "function", function: { name, arguments: json } }],
+          });
+          const result = await runTool(name, json, {
+            userId: input.userId,
+            mealPlanClient: input.mealPlanClient ?? null,
+          });
+          calls.push({ name, args: json, result: { ok: result.ok, payload: result } });
+          const text = JSON.stringify(result);
+          await saveToolMessage({ ...ids, toolCallId: id, toolName: name, content: text });
+          return { content: [{ type: "text", text }], isError: !result.ok };
+        },
+      };
+    }
+    const { text, model } = await runCursor(messages, customTools, maxIterations, input.signal);
+    await saveAssistantMessage({ ...ids, content: text });
+    steps.push({
+      iteration: 1, modelUsed: model, assistantText: text, toolCalls: calls,
+      attempts: [{ model, status: 200 }], finishReason: "stop",
+    });
+    return {
+      conversationId: input.conversationId, finalAnswer: text, steps,
+      finalModel: model, usedFallback: false,
+    };
+  }
+
   for (let i = 0; i < maxIterations; i++) {
     const completion = await chatCompletion({
+      provider: provider === "openrouter" ? provider : undefined,
       messages,
       tools,
       toolChoice: "auto",

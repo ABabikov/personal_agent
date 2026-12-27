@@ -17,7 +17,7 @@ import {
 } from "@/lib/db/nutrition";
 import { searchMagnit } from "@/lib/features/nutrition/magnitCatalog";
 import { searchYarche } from "@/lib/features/nutrition/yarcheCatalog";
-import { REFERENCE_FOODS, foodQueryMatches, searchReferenceFoods } from "@/lib/features/nutrition/referenceCatalog";
+import { REFERENCE_FOODS, foodQueryMatches, rankFoodTexts, searchReferenceFoods } from "@/lib/features/nutrition/referenceCatalog";
 import { gramsFromAmount, type AmountUnit } from "@/lib/features/nutrition/portionUnits";
 import { isMealSlot, todayIso, type MealSlotId } from "@/lib/features/nutrition/slots";
 import { suggestRemainingMeals, type MealSuggestion } from "@/lib/features/nutrition/suggest";
@@ -220,7 +220,7 @@ export const getNutritionWeekTool: AgentTool = {
 export const searchFoodProductsTool: AgentTool = {
   name: "search_food_products",
   description:
-    "Ищет продукт: свои сохранённые, справочник (мясо, крупы, готовые блюда вроде том яма — с КБЖУ на 100 г), Магнит и Ярче, если на карточке есть КБЖУ. «Говядина тушёная» в справочнике — мясо, не банка. Тушенка находится по слову «тушенка». Ничего не записывает.",
+    "Ищет продукт и свои блюда: сохранённые продукты, справочник (мясо, крупы, готовые блюда вроде том яма — с КБЖУ на 100 г), Магнит и Ярче, если на карточке есть КБЖУ, плюс dishes из list_dishes. «Говядина тушёная» в справочнике — мясо, не банка. Тушенка находится по слову «тушенка». Если вся фраза не нашлась, ищет по отдельным словам: «овсянка с чиа» может вернуть «Овсянка на воде». Ничего не записывает.",
   parameters: {
     type: "object",
     properties: {
@@ -232,10 +232,11 @@ export const searchFoodProductsTool: AgentTool = {
   execute: async (args, ctx) => {
     const query = typeof args.query === "string" ? args.query.trim() : "";
     if (query.length < 2) return { ok: false, error: "Запрос короче 2 символов." };
-    const [local, magnitAll, yarche] = await Promise.all([
+    const [local, magnitAll, yarche, dishes] = await Promise.all([
       searchLocalProducts(ctx.userId, query, 8),
       searchMagnit(query, 4),
       searchYarche(query, 8),
+      listDishes(ctx.userId),
     ]);
     const yarcheHits = yarche.hits.filter((hit) => hit.kcalPer100 != null);
     return {
@@ -243,6 +244,21 @@ export const searchFoodProductsTool: AgentTool = {
       data: {
         local: "error" in local ? [] : local.products,
         localError: "error" in local ? local.error : null,
+        dishes:
+          "error" in dishes
+            ? []
+            : rankFoodTexts(
+                query,
+                dishes.dishes,
+                (dish) => [dish.name, ...dish.ingredients.map((item) => item.name)].join(" "),
+                6
+              ).map((dish) => ({
+                id: dish.id,
+                name: dish.name,
+                cookedWeightG: dish.cookedWeightG,
+                per100: dish.per100,
+              })),
+        dishError: "error" in dishes ? dishes.error : null,
         reference: searchReferenceFoods(query, 24),
         magnit: magnitAll.filter((hit) => hit.kcalPer100 != null),
         yarche: yarcheHits,
@@ -262,7 +278,7 @@ export const logFoodTool: AgentTool = {
     "Записывает одну позицию в дневник. После «да» / «записывай» / «подтверждаю» / «внеси» вызывай сразу, повторно не спрашивай.",
     "Несколько позиций за раз — log_foods, не пачка отдельных вопросов.",
     "Варианты одной записи: productId+grams (свой продукт), dishId или dishName + grams или fraction (своё блюдо),",
-    "product{name,kcalPer100,proteinPer100,fatPer100,carbsPer100,grams,source,externalId} — сохранить карточку и записать порцию,",
+    "product{name,kcalPer100,proteinPer100,fatPer100,carbsPer100,source,externalId} и grams на верхнем уровне — сохранить карточку и записать порцию,",
     "quick{label,kcal,proteinG,fatG,carbsG} — только калории, без продукта.",
     "КБЖУ бренда не выдумывай: сначала search_food_products. Если карточки нет — спроси цифры с упаковки.",
   ].join(" "),
@@ -431,23 +447,8 @@ export const logFoodsTool: AgentTool = {
       date: { type: "string" },
       entries: {
         type: "array",
-        items: {
-          type: "object",
-          properties: {
-            date: { type: "string" },
-            slot: { type: "string", enum: ["breakfast", "lunch", "dinner", "snack"] },
-            productId: { type: "string" },
-            referenceId: { type: "string" },
-            dishId: { type: "string" },
-            dishName: { type: "string" },
-            grams: { type: "number" },
-            pieces: { type: "number" },
-            fraction: { type: "number" },
-            product: { type: "object" },
-            quick: { type: "object" },
-          },
-          required: ["slot"],
-        },
+        minItems: 1,
+        items: logFoodTool.parameters,
       },
     },
     required: ["entries"],
@@ -496,12 +497,12 @@ export const deleteFoodLogTool: AgentTool = {
 
 export const logWeightTool: AgentTool = {
   name: "log_weight",
-  description: "Утренний вес в кг на дату. Одна запись на день, повтор перезаписывает. Только после явного «да».",
+  description: "Утренний вес: передай число в поле kg, например {\"kg\":81.3}. Одна запись на день, повтор перезаписывает. Только после явного «да».",
   parameters: {
     type: "object",
     properties: {
-      kg: { type: "number" },
-      date: { type: "string" },
+      kg: { type: "number", exclusiveMinimum: 0, exclusiveMaximum: 400 },
+      date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
     },
     required: ["kg"],
     additionalProperties: false,
