@@ -1,0 +1,46 @@
+# Суточный мониторинг рынка вакансий.
+# Секреты — в GitHub Actions, значения не печатаются.
+
+name: Job market scan
+
+on:
+  schedule:
+    - cron: "40 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check scan secrets
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WORKOUT_USER_ID: ${{ secrets.WORKOUT_USER_ID }}
+          NEXT_PUBLIC_WORKOUT_USER_ID: ${{ secrets.NEXT_PUBLIC_WORKOUT_USER_ID }}
+        run: |
+          missing=0
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ]; then echo "secret missing: NEXT_PUBLIC_SUPABASE_URL"; missing=1; fi
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then echo "secret missing: SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY"; missing=1; fi
+          if [ -z "$WORKOUT_USER_ID" ] && [ -z "$NEXT_PUBLIC_WORKOUT_USER_ID" ]; then echo "secret missing: WORKOUT_USER_ID or NEXT_PUBLIC_WORKOUT_USER_ID"; missing=1; fi
+          if [ "$missing" -ne 0 ]; then echo "Добавьте их в Settings → Secrets and variables → Actions."; exit 1; fi
+      - name: Scan job market
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WORKOUT_USER_ID: ${{ secrets.WORKOUT_USER_ID }}
+          NEXT_PUBLIC_WORKOUT_USER_ID: ${{ secrets.NEXT_PUBLIC_WORKOUT_USER_ID }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: npm run job-market:scan
