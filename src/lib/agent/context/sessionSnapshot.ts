@@ -5,6 +5,7 @@
 
 import { loadUserProfile } from "@/lib/db/profile";
 import { fetchWorkoutsInDateRange } from "@/lib/db/listWorkouts";
+import { listDishes, listRecentFoodLog } from "@/lib/db/nutrition";
 import { supabase } from "@/lib/db/supabase";
 
 function isoDaysAgo(days: number): string {
@@ -84,6 +85,49 @@ export async function buildSessionSnapshot(userId: string): Promise<string> {
     chunks.push(`Последние сохранённые факты (до 15 шт., без семантического отбора):\n${lines.join("\n")}`);
   } else {
     chunks.push("Долговременные факты в памяти агента пока не сохранены.");
+  }
+
+  const [recentFood, dishes] = await Promise.all([
+    listRecentFoodLog(userId, 50),
+    listDishes(userId),
+  ]);
+  if ("error" in recentFood) {
+    chunks.push(`Дневник еды: не загрузился (${recentFood.error}).`);
+  } else if (recentFood.entries.length === 0) {
+    chunks.push("Дневник еды пока пустой.");
+  } else {
+    const byDay = new Map<string, string[]>();
+    const lastGrams = new Map<string, string>();
+    for (const entry of recentFood.entries) {
+      const line = `${entry.slot}: ${entry.label}${entry.grams != null ? ` ${entry.grams} г` : ""}${entry.dishId ? " (блюдо)" : ""}`;
+      const day = byDay.get(entry.eatenOn) ?? [];
+      if (day.length < 16) day.push(line);
+      byDay.set(entry.eatenOn, day);
+      if (entry.grams != null && entry.grams > 0 && entry.grams <= 200 && !lastGrams.has(entry.label)) {
+        lastGrams.set(entry.label, `${entry.grams} г (${entry.eatenOn})`);
+      }
+    }
+    const days = [...byDay.entries()]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .slice(0, 4)
+      .map(([date, lines]) => `  ${date}: ${lines.join("; ")}`);
+    chunks.push(`Последние приёмы пищи:\n${days.join("\n")}`);
+    if (lastGrams.size > 0) {
+      const portions = [...lastGrams.entries()]
+        .slice(0, 20)
+        .map(([label, grams]) => `${label} ${grams}`);
+      chunks.push(`Последний небольшой вес позиции: ${portions.join("; ")}.`);
+    }
+  }
+  if ("error" in dishes) {
+    chunks.push(`Сохранённые блюда: не загрузились (${dishes.error}).`);
+  } else if (dishes.dishes.length > 0) {
+    chunks.push(
+      `Сохранённые блюда: ${dishes.dishes
+        .slice(0, 20)
+        .map((dish) => `${dish.name} (${Math.round(dish.cookedWeightG)} г)`)
+        .join("; ")}.`
+    );
   }
 
   return chunks.join("\n");

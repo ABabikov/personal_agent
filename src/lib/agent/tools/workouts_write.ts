@@ -64,18 +64,20 @@ export const saveGymWorkoutTool: AgentTool = {
       exercises: {
         type: "array",
         description: "Упражнения по порядку, минимум 1.",
+        minItems: 1,
         items: {
           type: "object",
           properties: {
-            name: { type: "string" },
+            name: { type: "string", pattern: "\\S" },
             sets: {
               type: "array",
+              minItems: 1,
               description: "Подходы (только валидные: weight>0, reps>0)",
               items: {
                 type: "object",
                 properties: {
-                  weight: { type: "number" },
-                  reps: { type: "integer" },
+                  weight: { type: "number", exclusiveMinimum: 0 },
+                  reps: { type: "integer", minimum: 1 },
                 },
                 required: ["weight", "reps"],
               },
@@ -148,10 +150,11 @@ export const saveSwimWorkoutTool: AgentTool = {
       notes: { type: "string" },
       series: {
         type: "array",
+        minItems: 1,
         items: {
           type: "object",
           properties: {
-            distance: { type: "number", description: "Дистанция серии в метрах" },
+            distance: { type: "number", exclusiveMinimum: 0, description: "Суммарная дистанция серии в метрах: 4×50 = 200" },
             description: {
               type: "string",
               description: "Стиль/режим/комментарий: '4×50 кроль через 1.10', 'разминка спина' и т. п.",
