@@ -1,6 +1,6 @@
 import { MARKET_LANES } from "@/lib/features/job-hunter/lanes";
 import { dedupeJobs } from "@/lib/features/job-hunter/dedup";
-import { fetchRigzoneSlice, listingToCandidate, RIGZONE_SLICES } from "@/lib/features/job-hunter/rigzone";
+import { fetchRigzoneKeyword, fetchRigzoneSlice, listingToCandidate, RIGZONE_KEYWORDS, RIGZONE_SLICES } from "@/lib/features/job-hunter/rigzone";
 import {
   clip,
   fetchJson,
@@ -176,7 +176,7 @@ async function collectEmployerWeb(board: EmployerBoard, notes: string[]): Promis
   try {
     const result = await tavilySearchJson({
       api_key: apiKey,
-      query: `${board.company} careers job software OR data OR geologist OR wireline`,
+      query: `${board.company} careers job software OR data OR geologist OR wireline OR "business analyst" OR "systems analyst" OR AI`,
       max_results: 6,
       search_depth: "basic",
       include_answer: false,
@@ -238,15 +238,16 @@ async function collectAggregators(input: CollectMarketInput, notes: string[]): P
 }
 
 async function collectRigzone(input: CollectMarketInput, notes: string[]): Promise<JobCandidate[]> {
-  const batches = await mapPool(RIGZONE_SLICES, 2, async (slice) => fetchRigzoneSlice(slice, input.daysBack, notes));
+  const sliceBatches = await mapPool(RIGZONE_SLICES, 2, async (slice) => fetchRigzoneSlice(slice, input.daysBack, notes));
+  const keywordBatches = await mapPool(RIGZONE_KEYWORDS, 2, async (keyword) => fetchRigzoneKeyword(keyword, input.daysBack, notes));
   const byId = new Map<string, JobCandidate>();
-  for (const listing of batches.flat()) {
+  for (const listing of [...sliceBatches.flat(), ...keywordBatches.flat()]) {
     if (!byId.has(listing.id)) byId.set(listing.id, listingToCandidate(listing));
   }
   const listings = [...byId.values()];
   const detailed = await mapPool(listings, 3, async (job) => enrichRigzoneJob(job));
   if (detailed.length === 0) notes.push("Rigzone не отдал карточки вакансий.");
-  else notes.push(`Rigzone: срезов ${RIGZONE_SLICES.length}, карточек ${detailed.length}.`);
+  else notes.push(`Rigzone: срезов ${RIGZONE_SLICES.length}, запросов ${RIGZONE_KEYWORDS.length}, карточек ${detailed.length}.`);
   return detailed;
 }
 
@@ -360,7 +361,7 @@ async function collectWeb(input: CollectMarketInput, notes: string[]): Promise<J
     notes.push("Веб-поиск агрегаторов не настроен (нет TAVILY_API_KEY).");
     return [];
   }
-  const batches = await mapPool(MARKET_LANES.slice(0, 4), 2, async (lane) => {
+  const batches = await mapPool(MARKET_LANES, 2, async (lane) => {
     try {
       const result = await tavilySearchJson({
         api_key: apiKey,

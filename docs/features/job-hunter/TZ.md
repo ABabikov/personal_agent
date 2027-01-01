@@ -77,9 +77,11 @@
 
 Повторный съём **пополняет и обновляет** каталог, не стирает его. Новые ссылки добавляются. Уже известные вакансии обновляют текст, рейтинг и `last_seen_at`. Статус, заметки, резюме, файл и скрытие сохраняются. Роли, которых в этом съёме не было, из каталога не удаляются: по ним уже могла начаться переписка. Полной замены списка нет.
 
-Срезы: geology / petrophysics, wireline / LWD / MWD, petroleum data, software в energy, data / ML в energy, digital oilfield.
+Срезы: geology / petrophysics, wireline / LWD / MWD, petroleum data, software в energy, data / ML в energy, digital oilfield, business analyst / systems analyst, AI.
 
 Rigzone снимается не шестью текстовыми запросами, а целевыми срезами категорий: Geologist, Geophysicist, Petrophysics, Formation Evaluation, Reservoir Geologist, Operations Geology, Well Site Geologist, Wireline, Well Logging, Petroleum Engineering, Software Engineer, Python, Data Scientist, Machine Learning, Exploration Software, Technical Data Management, Data Management. Страница категории отдаёт только первые карточки, поэтому съём листает свежую выдачу среза. Широкий срез Rigzone подмешивает чужие роли, поэтому в каталог проходит вакансия с доменным признаком либо IT-роль с energy-контекстом.
+
+Отдельно Rigzone ищется по ключевым словам `business analyst`, `systems analyst`, `system analyst`, `AI` и `artificial intelligence`. Категории Rigzone с этими названиями отдают в основном чужие роли, поэтому для них используется текстовый поиск. В каталог проходит вакансия, у которой в названии есть analyst-роль или AI, и при этом есть energy-контекст. Роли artificial lift по запросу artificial intelligence отбрасываются.
 
 Порядок съёма: сначала оригинальные сайты, потом агрегаторы.
 

@@ -13,6 +13,8 @@ export const MARKET_LANES: MarketLane[] = [
   { id: "software", label: "energy software", query: "software engineer energy OR oil gas software" },
   { id: "data", label: "data ML", query: "data scientist OR machine learning energy" },
   { id: "digital", label: "digital oilfield", query: "digital oilfield OR energy tech" },
+  { id: "analyst", label: "business and systems analyst", query: "business analyst OR systems analyst OR system analyst" },
+  { id: "ai", label: "AI", query: "artificial intelligence OR AI engineer OR machine learning" },
 ];
 
 export const DEFAULT_EMPLOYER_BOARDS: EmployerBoard[] = [
@@ -80,9 +82,10 @@ export const DOMAIN_TERMS = [
 export const IT_TERMS = [
   "python", "software", "developer", "engineer", "backend", "data",
   "machine learning", "ml", "llm", "agent", "sql", "cloud",
+  "analyst", "artificial intelligence", "business analyst", "systems analyst",
 ];
 
 export const NOISE_TERMS = ["intern", "internship", "driver", "cook", "cashier", "nurse"];
 
 export const DEFAULT_PROFILE_SUMMARY =
-  "Specialist at the intersection of geology / oil and gas and IT/AI. Field and domain experience plus software, data, and agents. Target roles where both domain and engineering matter.";
+  "Specialist at the intersection of geology / oil and gas and IT/AI. Field and domain experience plus software, data, business analysis, systems analysis, and AI agents. Target roles where domain and engineering or analysis matter.";
