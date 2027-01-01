@@ -1,5 +1,6 @@
 import { MARKET_LANES } from "@/lib/features/job-hunter/lanes";
 import { dedupeJobs } from "@/lib/features/job-hunter/dedup";
+import { fetchRigzoneSlice, listingToCandidate, RIGZONE_SLICES } from "@/lib/features/job-hunter/rigzone";
 import {
   clip,
   fetchJson,
@@ -38,7 +39,7 @@ export async function collectJobMarket(input: CollectMarketInput): Promise<Colle
 
   const sources: Record<string, number> = {};
   for (const job of merged) sources[job.source] = (sources[job.source] ?? 0) + 1;
-  return { candidates: merged.slice(0, 400), notes: uniqueNotes(notes), sources };
+  return { candidates: merged.slice(0, 800), notes: uniqueNotes(notes), sources };
 }
 
 async function collectOriginals(input: CollectMarketInput, notes: string[]): Promise<JobCandidate[]> {
@@ -228,7 +229,7 @@ function looksLikeEmployerUrl(url: string, board: EmployerBoard): boolean {
 
 async function collectAggregators(input: CollectMarketInput, notes: string[]): Promise<JobCandidate[]> {
   const [rigzone, remotive, remoteok, web] = await Promise.all([
-    collectRigzone(notes),
+    collectRigzone(input, notes),
     collectRemotive(notes),
     collectRemoteOk(notes),
     collectWeb(input, notes),
@@ -236,21 +237,33 @@ async function collectAggregators(input: CollectMarketInput, notes: string[]): P
   return [...rigzone, ...remotive, ...remoteok, ...web].map((job) => ({ ...job, original: isOriginalSource(job.source) }));
 }
 
-async function collectRigzone(notes: string[]): Promise<JobCandidate[]> {
-  const jobs: JobCandidate[] = [];
-  for (const lane of MARKET_LANES) {
-    const page = await fetchText(`https://www.rigzone.com/oil/jobs/search/?sk=${encodeURIComponent(lane.query)}`, { timeoutMs: 15000 });
-    if (!page.ok) {
-      notes.push(`Rigzone «${lane.label}» не ответил.`);
-      continue;
-    }
-    const links = [...page.text.matchAll(/\/oil\/jobs\/postings\/(\d+)_[^"'?\s]*/g)];
-    const unique = [...new Map(links.map((match) => [match[1], match[0]])).values()].slice(0, 8);
-    const details = await mapPool(unique, 3, async (path) => loadRigzonePosting(path, lane.id));
-    jobs.push(...details.filter((job): job is JobCandidate => job != null));
+async function collectRigzone(input: CollectMarketInput, notes: string[]): Promise<JobCandidate[]> {
+  const batches = await mapPool(RIGZONE_SLICES, 2, async (slice) => fetchRigzoneSlice(slice, input.daysBack, notes));
+  const byId = new Map<string, JobCandidate>();
+  for (const listing of batches.flat()) {
+    if (!byId.has(listing.id)) byId.set(listing.id, listingToCandidate(listing));
   }
-  if (jobs.length === 0) notes.push("Rigzone не отдал карточки вакансий.");
-  return jobs;
+  const listings = [...byId.values()];
+  const detailed = await mapPool(listings, 3, async (job) => enrichRigzoneJob(job));
+  if (detailed.length === 0) notes.push("Rigzone не отдал карточки вакансий.");
+  else notes.push(`Rigzone: срезов ${RIGZONE_SLICES.length}, карточек ${detailed.length}.`);
+  return detailed;
+}
+
+async function enrichRigzoneJob(job: JobCandidate): Promise<JobCandidate> {
+  const path = job.url.replace(/^https?:\/\/[^/]+/, "");
+  const detailed = await loadRigzonePosting(path.startsWith("/") ? path : `/${path}`, job.lane);
+  if (!detailed) return job;
+  return {
+    ...job,
+    title: detailed.title || job.title,
+    company: detailed.company || job.company,
+    location: detailed.location || job.location,
+    description: detailed.description.length >= job.description.length ? detailed.description : job.description,
+    publishedAt: detailed.publishedAt || job.publishedAt,
+    url: detailed.url || job.url,
+    aggregatorUrl: detailed.aggregatorUrl || job.aggregatorUrl,
+  };
 }
 
 async function loadRigzonePosting(path: string, lane: string): Promise<JobCandidate | null> {

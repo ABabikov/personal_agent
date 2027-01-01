@@ -25,7 +25,7 @@ export async function loadJobMarket(userId: string): Promise<{ feed: JobMarketFe
   if (ensured) return { error: ensured };
   const [settingsRes, jobsRes] = await Promise.all([
     supabase.from("job_search_settings").select("*").eq("user_id", userId).maybeSingle(),
-    supabase.from("job_applications").select("*").eq("user_id", userId).order("match_score", { ascending: false }).limit(400),
+    supabase.from("job_applications").select("*").eq("user_id", userId).order("match_score", { ascending: false }).limit(800),
   ]);
   const failed = settingsRes.error ?? jobsRes.error;
   if (failed) return { error: humanDbError(failed.message) };

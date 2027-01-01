@@ -79,10 +79,12 @@
 
 Срезы: geology / petrophysics, wireline / LWD / MWD, petroleum data, software в energy, data / ML в energy, digital oilfield.
 
+Rigzone снимается не шестью текстовыми запросами, а целевыми срезами категорий: Geologist, Geophysicist, Petrophysics, Formation Evaluation, Reservoir Geologist, Operations Geology, Well Site Geologist, Wireline, Well Logging, Petroleum Engineering, Software Engineer, Python, Data Scientist, Machine Learning, Exploration Software, Technical Data Management, Data Management. Страница категории отдаёт только первые карточки, поэтому съём листает свежую выдачу среза. Широкий срез Rigzone подмешивает чужие роли, поэтому в каталог проходит вакансия с доменным признаком либо IT-роль с energy-контекстом.
+
 Порядок съёма: сначала оригинальные сайты, потом агрегаторы.
 
 1. **Оригинальные сайты.** Карьерные страницы работодателей и их ATS: Greenhouse, Lever, публичный board компании. Стартовый список — energy и energy-tech: SLB, Halliburton, Baker Hughes, Weatherford, bp, Shell, Equinor, ADNOC, плюс компании, которые пользователь добавит в настройки. Описание и ссылка берутся с сайта работодателя.
-2. **Агрегаторы.** Rigzone, Remotive, Remote OK и Tavily по публичным страницам LinkedIn Jobs, Indeed и чужим доскам. Агрегатор добавляет роль, только если её ещё нет с оригинального сайта. Если оригинал нашёлся позже, карточка переезжает на ссылку работодателя.
+2. **Агрегаторы.** Rigzone по срезам категорий, затем Remotive, Remote OK и Tavily по публичным страницам LinkedIn Jobs, Indeed и чужим доскам. Агрегатор добавляет роль, только если её ещё нет с оригинального сайта. Если оригинал нашёлся позже, карточка переезжает на ссылку работодателя. Rigzone закрывает нефтегазовый рынок и не заменяет сайты работодателей и remote-площадки.
 
 LinkedIn и Indeed напрямую не парсятся. Один упавший оригинальный сайт не останавливает остальные сайты и агрегаторы.
 
